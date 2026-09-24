@@ -14,7 +14,7 @@ Raspberry Pi 5 (16 GB) üzerinde yerel LLM çalıştırmak için **çalıştırm
 Bu proje Pi 5'in fiziksel sınırları içinde çalışır:
 
 - **Claude seviyesinde zeka beklemeyin.** Pi'ye sığan modeller 1–20B arasıdır. Zor akıl yürütme görevlerinde zayıf kalırlar.
-- **Bellek bant genişliği tavanı (~17 GB/s) yazılımla aşılamaz.** 8B Q4 (~4.5 GB) için teorik tavan yaklaşık 3–4 tok/s civarıdır.
+- **Bellek bant genişliği tavanı (~17 GB/s, teorik tavan tahmini — Faz 1'de ölçülecek) yazılımla aşılamaz.** 8B Q4 (~4.5 GB) için teorik tavan yaklaşık 3–4 tok/s civarıdır.
 - "Zeki ve hızlı" hissine en yakın yollar: MoE modeller (aktif parametre az) ve opsiyonel hibrit router.
 
 ## Durum
