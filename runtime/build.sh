@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# runtime/build.sh
+# llama.cpp'yi belirli bir commit'e pinleyerek baseline ve native olarak derler.
+
+set -euo pipefail
+
+DRY_RUN=1
+YES=0
+
+usage() {
+    echo "Kullanım: $0 [--yes] [--dry-run]"
+    exit 1
+}
+
+for arg in "$@"; do
+    case $arg in
+        --yes) YES=1; DRY_RUN=0 ;;
+        --dry-run) DRY_RUN=1 ;;
+        *) usage ;;
+    esac
+done
+
+if [ "$YES" -eq 0 ] && [ "$DRY_RUN" -eq 0 ]; then
+    echo "Hata: --yes veya --dry-run belirtilmelidir."
+    usage
+fi
+
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$DIR/llama.cpp"
+COMMIT_FILE="$DIR/LLAMA_CPP_COMMIT"
+
+if [ ! -f "$COMMIT_FILE" ]; then
+    echo "Hata: $COMMIT_FILE bulunamadı."
+    exit 1
+fi
+COMMIT=$(cat "$COMMIT_FILE")
+
+run_cmd() {
+    if [ "$DRY_RUN" -eq 1 ]; then
+        echo "[DRY-RUN] $*"
+    else
+        echo "[RUN] $*"
+        "$@"
+    fi
+}
+
+echo "=== llama.cpp Build Script ==="
+echo "Hedef Commit: $COMMIT"
+
+if [ ! -d "$REPO_DIR" ]; then
+    echo "llama.cpp klonlanıyor..."
+    run_cmd git clone https://github.com/ggerganov/llama.cpp.git "$REPO_DIR"
+else
+    echo "llama.cpp klasörü zaten mevcut."
+fi
+
+if [ "$DRY_RUN" -eq 0 ]; then
+    pushd "$REPO_DIR" > /dev/null || exit 1
+else
+    echo "[DRY-RUN] cd $REPO_DIR"
+fi
+
+echo "Commit checkout yapılıyor..."
+run_cmd git fetch origin
+run_cmd git checkout "$COMMIT"
+
+echo "--- Baseline Build (GGML_NATIVE=OFF) ---"
+run_cmd mkdir -p build-baseline
+if [ "$DRY_RUN" -eq 0 ]; then pushd build-baseline > /dev/null || exit 1; else echo "[DRY-RUN] cd build-baseline"; fi
+run_cmd cmake .. -DGGML_NATIVE=OFF
+run_cmd cmake --build . --config Release -j 4
+if [ "$DRY_RUN" -eq 0 ]; then popd > /dev/null || exit 1; else echo "[DRY-RUN] cd .."; fi
+
+echo "--- Native Build (GGML_NATIVE=ON) ---"
+run_cmd mkdir -p build-native
+if [ "$DRY_RUN" -eq 0 ]; then pushd build-native > /dev/null || exit 1; else echo "[DRY-RUN] cd build-native"; fi
+run_cmd cmake .. -DGGML_NATIVE=ON
+run_cmd cmake --build . --config Release -j 4
+if [ "$DRY_RUN" -eq 0 ]; then popd > /dev/null || exit 1; else echo "[DRY-RUN] cd .."; fi
+
+if [ "$DRY_RUN" -eq 0 ]; then
+    popd > /dev/null || exit 1
+else
+    echo "[DRY-RUN] cd .."
+fi
+
+echo "Build işlemi tamamlandı."
