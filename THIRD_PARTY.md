@@ -42,6 +42,7 @@ Her projenin lisansı upstream repo'dan okunarak doğrulanmıştır.
 
 - **Repo:** https://github.com/RightNow-AI/picolm
 - **Lisans:** MIT
+- **Copyright:** Copyright (c) 2025 PicoLLM Contributors
 - **Kullanım:** engine/ altındaki kendi çekirdeğimiz için referans olarak incelenir. Kod doğrudan kopyalanmaz.
 - **Lisans kaynağı:** https://github.com/RightNow-AI/picolm (MIT olarak belirtilmiş)
 - **Doğrulama tarihi:** 2026-09-24
