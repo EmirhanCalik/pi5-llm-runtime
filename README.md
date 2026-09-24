@@ -43,6 +43,7 @@ pi5-llm-runtime/
 
 > Kurulum scripti henüz hazır değil (Faz 2, Görev 2.6). Hazır olduğunda burada tek komut ile kurulum talimatı yer alacaktır.
 
+Pi 5'i testlere hazırlamak ve kart güvenliği kuralları için: [Pi 5 Hazırlık ve Güvenlik Rehberi](docs/PI5-SETUP.md).
 ## Gizlilik notu (Router)
 
 Opsiyonel hibrit router **varsayılan olarak kapalıdır**. Açıldığında, belirli istekler bulut API'ye (Anthropic Claude) yönlendirilebilir. Bu durumda:
