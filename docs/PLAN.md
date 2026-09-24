@@ -7,13 +7,13 @@ Genel kurallar `AGENTS.md` içinde. Önce onu oku.
 
 ## Faz 0: Repo hazırlığı (Pi gerekmez)
 
-- [ ] **0.1 Ayrı git repo.** Bu klasör `Desktop` altındaki GitLab reposunun içinde. `git init` ile bu klasörü bağımsız repo yap. `git rev-parse --show-toplevel` çıktısı bu klasörü göstermeli. Remote: `git@github.com:EmirhanCalik/pi5-llm-runtime.git` (veya https). GitLab remote'u bu repoya eklenmemeli.
+- [x] **0.1 Ayrı git repo.** Bu klasör `Desktop` altındaki GitLab reposunun içinde. `git init` ile bu klasörü bağımsız repo yap. `git rev-parse --show-toplevel` çıktısı bu klasörü göstermeli. Remote: `git@github.com:EmirhanCalik/pi5-llm-runtime.git` (veya https). GitLab remote'u bu repoya eklenmemeli.
   - Bitiş: `git remote -v` yalnızca GitHub'ı gösterir.
-- [ ] **0.2 İskelet.** `runtime/ bench/ serve/ tune/ engine/ docs/ scripts/` klasörleri, her birinde kısa `README.md`. `.gitignore` (modeller `*.gguf`, `build/`, `results/raw/`, `.env`).
-- [ ] **0.3 LICENSE ve THIRD_PARTY.md.** Kendi lisansımız MIT (kullanıcı onayı ile). llama.cpp, BitNet, llama2.c, picolm için `LICENSE` dosyalarını upstream'den okuyup `THIRD_PARTY.md`'ye yaz. Lisansı okunmayan hiçbir koda dokunulmaz.
-- [ ] **0.4 README iskeleti.** Amaç, dürüst sınırlar (spec Bölüm 1), yapı, "Durum: ölçümler bekleniyor". Ölçülmemiş hiçbir rakam yazma.
-- [ ] **0.5 CI.** GitHub Actions: `shellcheck` (Bash), `ruff` (Python), Markdown link kontrolü. CI Pi'de çalışmaz, yalnızca statik kontrol.
-- [ ] **0.6 Issue şablonları ve milestone'lar.** Faz 1-4 milestone olarak; bu plandaki her görev issue olarak açılır. Etiketler: `needs-pi`, `no-pi`, `bench`, `serve`, `tune`, `engine`, `docs`.
+- [x] **0.2 İskelet.** `runtime/ bench/ serve/ tune/ engine/ docs/ scripts/` klasörleri, her birinde kısa `README.md`. `.gitignore` (modeller `*.gguf`, `build/`, `results/raw/`, `.env`).
+- [x] **0.3 LICENSE ve THIRD_PARTY.md.** Kendi lisansımız MIT (kullanıcı onayı ile). llama.cpp, BitNet, llama2.c, picolm için `LICENSE` dosyalarını upstream'den okuyup `THIRD_PARTY.md`'ye yaz. Lisansı okunmayan hiçbir koda dokunulmaz.
+- [x] **0.4 README iskeleti.** Amaç, dürüst sınırlar (spec Bölüm 1), yapı, "Durum: ölçümler bekleniyor". Ölçülmemiş hiçbir rakam yazma.
+- [x] **0.5 CI.** GitHub Actions: `shellcheck` (Bash), `ruff` (Python), Markdown link kontrolü. CI Pi'de çalışmaz, yalnızca statik kontrol.
+- [x] **0.6 Issue şablonları ve milestone'lar.** Faz 1-4 milestone olarak; bu plandaki her görev issue olarak açılır. Etiketler: `needs-pi`, `no-pi`, `bench`, `serve`, `tune`, `engine`, `docs`.
   - Bitiş: GitHub'da 4 milestone ve görev başına issue görünür.
 
 ## Faz 1: Runtime ve benchmark (Pi gerekir)

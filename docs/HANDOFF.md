@@ -4,12 +4,21 @@ Antigravity ile geliştirme bittiğinde bu listeyi doldur ve Claude'a devret. Cl
 
 ## Antigravity'nin doldurduğu kısım
 
-- Tamamlanan fazlar / görevler: 
-- Tamamlanmayan veya bilinçli atlanan görevler ve nedeni: 
-- Pi 5 ölçümleri yapıldı mı? Hangi tarihte, hangi soğutma ile: 
-- Bilinen hatalar ve sınırlar: 
-- Repo public mi private mı: 
-- Emirhan'ın Claude'dan özellikle istediği şey: 
+- Tamamlanan fazlar / görevler: Faz 0 tamamen tamamlandı (0.1–0.6). Detay:
+  - 0.1: git init ile bağımsız repo. Remote yalnızca GitHub (https://github.com/EmirhanCalik/pi5-llm-runtime).
+  - 0.2: İskelet yapı (runtime/, bench/, serve/, tune/, engine/, scripts/, results/, docs/findings/). Her birinde README.md. .gitignore mevcut.
+  - 0.3: MIT LICENSE (taslak). THIRD_PARTY.md: llama.cpp (MIT), BitNet (MIT), llama2.c (MIT), picolm/RightNow-AI (MIT) — tümü upstream'den 2026-09-24 tarihinde doğrulandı.
+  - 0.4: README.md — dürüst sınırlar, "ölçümler bekleniyor" durumu, gizlilik notu. Uydurma rakam yok.
+  - 0.5: GitHub Actions CI — shellcheck, ruff, markdown-link-check.
+  - 0.6: 4 milestone, 7 label, 24 issue GitHub'da oluşturuldu. Faz 0 issue'ları kapatıldı.
+- Tamamlanmayan veya bilinçli atlanan görevler ve nedeni: Faz 1–3 henüz başlanmadı. Faz 1 tamamı needs-pi etiketli (1.5 hariç). Pi 5 erişimi olmadan ilerlenemez.
+- Pi 5 ölçümleri yapıldı mı? Hangi tarihte, hangi soğutma ile: Hayır, hiçbir Pi 5 ölçümü yapılmadı. Tüm sayısal değerler "ölçülmedi" olarak işaretli.
+- Bilinen hatalar ve sınırlar:
+  - CI henüz çalıştırılıp doğrulanmadı (push sonrası GitHub Actions ilk çalışmayı bekliyor).
+  - picolm referansı: spec'te hangi picolm repo'su kastedildiği kesin değil. RightNow-AI/picolm (MIT) kullanılabilir; Labeeb2339/picolm lisanssız, yalnızca fikir kaynağı.
+  - Windows'ta CRLF uyarıları mevcut; fonksiyonelliği etkilemiyor.
+- Repo public mi private mı: Private. Public'e çevirme ölçütleri PLAN.md'de tanımlı, henüz karşılanmadı.
+- Emirhan'ın Claude'dan özellikle istediği şey: (Emirhan dolduracak)
 
 ## Claude'un doğrulama listesi
 
