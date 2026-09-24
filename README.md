@@ -29,7 +29,7 @@ Bu proje Pi 5'in fiziksel sınırları içinde çalışır:
 
 ```
 pi5-llm-runtime/
-├── runtime/     # llama.cpp native build scripti
+├── runtime/     # llama.cpp native build scripti (Sıcaklık kontrollü, watchdog sarmallı ve -j 2 ile derler)
 ├── bench/       # Benchmark aracı (matris, tekrar, soğuma)
 ├── serve/       # systemd servisi, Web UI, OpenAI API, opsiyonel router
 ├── tune/        # Sistem ayarları (her biri ölçülür)

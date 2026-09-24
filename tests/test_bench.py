@@ -1,32 +1,50 @@
 import os
 import sys
 
-# Add bench directory to path for import
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'bench')))
 import run
+import watchdog
 
 
-def test_watchdog_decision_ok():
-    config = {"watchdog": {"max_temp_c": 80.0, "poll_interval_sec": 2, "max_temp_duration_sec": 10}}
-    decision, sec = run.watchdog_decision(75.0, "0x0", 0, config)
-    assert decision == "ok"
+def test_parse_throttled():
+    # 0x0
+    info = watchdog.parse_throttled("0x0")
+    assert not info["current_issue"]
+    assert not info["past_issue"]
+
+    # 0x50000 -> 0x10000 | 0x40000 (past issues)
+    info = watchdog.parse_throttled("0x50000")
+    assert not info["current_issue"]
+    assert info["past_issue"]
+
+    # 0x50004 -> past + current throttle (0x4)
+    info = watchdog.parse_throttled("0x50004")
+    assert info["current_issue"]
+    assert info["past_issue"]
+    
+    info = watchdog.parse_throttled(None)
+    assert info["current_issue"] # abort if unreadable
+
+def test_watchdog_decision():
+    config = {"watchdog": {"max_temp_c": 80.0, "poll_interval_sec": 2, "max_temp_duration_sec": 10, "hard_max_temp_c": 85.0}}
+    
+    # OK
+    dec, sec = watchdog.watchdog_decision(75.0, {"current_issue": False, "raw": "0x0"}, 0, config)
+    assert dec == "ok"
     assert sec == 0
-
-def test_watchdog_decision_throttled():
-    config = {"watchdog": {"max_temp_c": 80.0, "poll_interval_sec": 2, "max_temp_duration_sec": 10}}
-    decision, _sec = run.watchdog_decision(75.0, "0x50000", 0, config)
-    assert decision == "abort_throttled"
-
-def test_watchdog_decision_temp():
-    config = {"watchdog": {"max_temp_c": 80.0, "poll_interval_sec": 2, "max_temp_duration_sec": 10}}
-    # Temp high for 2s
-    decision, sec = run.watchdog_decision(82.0, "0x0", 0, config)
-    assert decision == "ok"
-    assert sec == 2
-    # Temp high for 10s
-    decision, sec = run.watchdog_decision(82.0, "0x0", 8, config)
-    assert decision == "abort_temp"
+    
+    # Hard temp
+    dec, sec = watchdog.watchdog_decision(86.0, {"current_issue": False, "raw": "0x0"}, 0, config)
+    assert dec == "abort_hard_temp"
+    
+    # Soft temp duration
+    dec, sec = watchdog.watchdog_decision(82.0, {"current_issue": False, "raw": "0x0"}, 8, config)
+    assert dec == "abort_temp"
     assert sec == 10
+    
+    # Throttle
+    dec, sec = watchdog.watchdog_decision(75.0, {"current_issue": True, "raw": "0x4"}, 0, config)
+    assert dec == "abort_throttled"
 
 def test_parse_llama_bench_output():
     out = ["test_pp=15.5", "test_tg=8.2"]

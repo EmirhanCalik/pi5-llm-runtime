@@ -68,14 +68,14 @@ echo "--- Baseline Build (GGML_NATIVE=OFF) ---"
 run_cmd mkdir -p build-baseline
 if [ "$DRY_RUN" -eq 0 ]; then pushd build-baseline > /dev/null || exit 1; else echo "[DRY-RUN] cd build-baseline"; fi
 run_cmd cmake .. -DGGML_NATIVE=OFF
-run_cmd cmake --build . --config Release -j 4
+run_cmd python3 "$DIR/../bench/watchdog.py" --cmd cmake --build . --config Release -j 2
 if [ "$DRY_RUN" -eq 0 ]; then popd > /dev/null || exit 1; else echo "[DRY-RUN] cd .."; fi
 
 echo "--- Native Build (GGML_NATIVE=ON) ---"
 run_cmd mkdir -p build-native
 if [ "$DRY_RUN" -eq 0 ]; then pushd build-native > /dev/null || exit 1; else echo "[DRY-RUN] cd build-native"; fi
 run_cmd cmake .. -DGGML_NATIVE=ON
-run_cmd cmake --build . --config Release -j 4
+run_cmd python3 "$DIR/../bench/watchdog.py" --cmd cmake --build . --config Release -j 2
 if [ "$DRY_RUN" -eq 0 ]; then popd > /dev/null || exit 1; else echo "[DRY-RUN] cd .."; fi
 
 if [ "$DRY_RUN" -eq 0 ]; then
