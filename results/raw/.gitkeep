@@ -1,0 +1,2 @@
+# This file exists to keep the results/raw/ directory in git.
+# Actual raw benchmark data (*.json) is gitignored.
