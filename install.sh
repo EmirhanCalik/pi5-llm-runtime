@@ -59,25 +59,31 @@ else
     run_cmd "$DIR/runtime/build.sh" --yes
 fi
 
-echo "3. Örnek model indiriliyor (TinyLlama)..."
+echo "3. Örnek model indiriliyor (modeller.yaml'den)..."
 MODEL_DIR="$DIR/models"
 run_cmd mkdir -p "$MODEL_DIR"
+
 if [ "$DRY_RUN" -eq 1 ]; then
-    run_cmd "wget -O $MODEL_DIR/tinyllama.gguf https://huggingface.co/.../tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf"
+    DOWNLOAD_OUT=$(python3 "$DIR/scripts/download_model.py" "$DIR/bench/models.yaml" "$MODEL_DIR" --dry-run)
+    echo "$DOWNLOAD_OUT"
+    MODEL_PATH=$(echo "$DOWNLOAD_OUT" | grep "MODEL_PATH=" | cut -d'=' -f2)
 else
-    echo "Model indirme simüle ediliyor (gerçek kurulumda URL'den indirilir)."
-    # Gerçek testte URL modeller.yaml'den alınabilir, burası hızlı test için.
-    run_cmd touch "$MODEL_DIR/tinyllama.gguf"
+    DOWNLOAD_OUT=$(python3 "$DIR/scripts/download_model.py" "$DIR/bench/models.yaml" "$MODEL_DIR")
+    echo "$DOWNLOAD_OUT"
+    MODEL_PATH=$(echo "$DOWNLOAD_OUT" | grep "MODEL_PATH=" | cut -d'=' -f2)
+fi
+
+if [ -z "$MODEL_PATH" ]; then
+    echo "Hata: Model yolu alınamadı."
+    exit 1
 fi
 
 echo "4. Servis kuruluyor..."
 if [ "$DRY_RUN" -eq 1 ]; then
-    run_cmd "$DIR/serve/setup_service.sh install --dry-run"
+    run_cmd "$DIR/serve/setup_service.sh" install "$MODEL_PATH" --dry-run
 else
-    # Bu script x86'da çalıştırıldığında systemctl olmadığı için hata verebilir, 
-    # install adımında mock edelim veya sadece dry-run test edilecek.
     if command -v systemctl >/dev/null 2>&1; then
-        run_cmd "$DIR/serve/setup_service.sh" install --yes
+        run_cmd "$DIR/serve/setup_service.sh" install "$MODEL_PATH" --yes
     else
         echo "Uyarı: 'systemctl' bulunamadı, servis kurulumu atlanıyor (x86 ortamı olabilir)."
     fi

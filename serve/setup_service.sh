@@ -7,9 +7,10 @@ set -euo pipefail
 DRY_RUN=1
 YES=0
 ACTION=""
+MODEL_PATH=""
 
 usage() {
-    echo "Kullanım: $0 {install|uninstall} [--yes] [--dry-run]"
+    echo "Kullanım: $0 {install|uninstall} [MODEL_PATH] [--yes] [--dry-run]"
     exit 1
 }
 
@@ -18,6 +19,11 @@ if [ "${1:-}" = "install" ] || [ "${1:-}" = "uninstall" ]; then
     shift
 else
     usage
+fi
+
+if [ "$ACTION" = "install" ] && [ $# -gt 0 ] && [[ "$1" != --* ]]; then
+    MODEL_PATH="$1"
+    shift
 fi
 
 for arg in "$@"; do
@@ -50,16 +56,37 @@ echo "=== Serve: systemd Servis Kurulumu ==="
 echo "İşlem: $ACTION"
 
 if [ "$ACTION" = "install" ]; then
+    if [ -z "$MODEL_PATH" ]; then
+        echo "Hata: install için MODEL_PATH belirtilmeli."
+        exit 1
+    fi
+    if [ "$DRY_RUN" -eq 0 ] && [ ! -f "$MODEL_PATH" ]; then
+        echo "Hata: Model dosyası bulunamadı: $MODEL_PATH"
+        exit 1
+    fi
     if [ ! -f "$DIR/$SVC_FILE" ]; then
         echo "Hata: $DIR/$SVC_FILE bulunamadı."
         exit 1
     fi
-    echo "Servis dosyası kopyalanıyor..."
+    
+    echo "Sistem kullanıcısı kontrol ediliyor (pi5llm)..."
     if [ "$DRY_RUN" -eq 1 ]; then
-        run_cmd "sudo cp $DIR/$SVC_FILE $TARGET"
+        run_cmd "sudo useradd -r -s /bin/false pi5llm || true"
     else
-        sudo cp "$DIR/$SVC_FILE" "$TARGET"
+        if ! id "pi5llm" >/dev/null 2>&1; then
+            run_cmd sudo useradd -r -s /bin/false pi5llm
+        else
+            echo "Kullanıcı pi5llm zaten mevcut."
+        fi
     fi
+    
+    echo "Servis dosyası yapılandırılıp kopyalanıyor..."
+    if [ "$DRY_RUN" -eq 1 ]; then
+        run_cmd "sed -e 's|SED_MODEL_PATH|$MODEL_PATH|g' $DIR/$SVC_FILE | sudo tee $TARGET > /dev/null"
+    else
+        sed -e "s|SED_MODEL_PATH|$MODEL_PATH|g" "$DIR/$SVC_FILE" | sudo tee "$TARGET" > /dev/null
+    fi
+    
     run_cmd sudo systemctl daemon-reload
     run_cmd sudo systemctl enable "$SVC_FILE"
     run_cmd sudo systemctl start "$SVC_FILE"
