@@ -1,0 +1,57 @@
+# Third-Party Licenses
+
+Bu proje aşağıdaki açık kaynak projelerden yararlanmaktadır.
+Her projenin lisansı upstream repo'dan okunarak doğrulanmıştır.
+
+---
+
+## llama.cpp
+
+- **Repo:** https://github.com/ggerganov/llama.cpp
+- **Lisans:** MIT
+- **Copyright:** Copyright (c) 2023-2026 The ggml authors
+- **Kullanım:** runtime/ altında sabit commit'e pinli olarak derlenir. Fork yapılmaz, kaynak kodu repoya dahil edilmez.
+- **Lisans kaynağı:** https://github.com/ggerganov/llama.cpp/blob/master/LICENSE
+- **Doğrulama tarihi:** 2026-09-24
+
+---
+
+## BitNet
+
+- **Repo:** https://github.com/microsoft/BitNet
+- **Lisans:** MIT
+- **Copyright:** Copyright (c) Microsoft Corporation
+- **Kullanım:** Faz 3'te BitNet ternary model desteği için referans olarak kullanılır. Kod doğrudan alınmaz, yalnızca API ve mimari referans.
+- **Lisans kaynağı:** https://github.com/microsoft/BitNet/blob/main/LICENSE
+- **Doğrulama tarihi:** 2026-09-24
+
+---
+
+## llama2.c
+
+- **Repo:** https://github.com/karpathy/llama2.c
+- **Lisans:** MIT
+- **Copyright:** Copyright (c) 2023 Andrej Karpathy
+- **Kullanım:** engine/ altındaki kendi çekirdeğimiz için referans mimari olarak kullanılır. Kod doğrudan kopyalanmaz.
+- **Lisans kaynağı:** https://github.com/karpathy/llama2.c/blob/master/LICENSE
+- **Doğrulama tarihi:** 2026-09-24
+
+---
+
+## picolm (RightNow-AI)
+
+- **Repo:** https://github.com/RightNow-AI/picolm
+- **Lisans:** MIT
+- **Kullanım:** engine/ altındaki kendi çekirdeğimiz için referans olarak incelenir. Kod doğrudan kopyalanmaz.
+- **Lisans kaynağı:** https://github.com/RightNow-AI/picolm (MIT olarak belirtilmiş)
+- **Doğrulama tarihi:** 2026-09-24
+- **Not:** "picolm" adlı birden fazla repo mevcut. Spec'teki referans bu repo veya benzeri MIT lisanslı bir implementasyon ise kullanılabilir. Lisanssız repolardan (ör. Labeeb2339/picolm) kod alınmaz, AGENTS.md kuralı gereği yalnızca fikir kaynağı olabilir.
+
+---
+
+## Genel kurallar
+
+- Yukarıdaki projelerden hiçbirinin kaynak kodu bu repoya dahil edilmez (fork yok).
+- llama.cpp sabit commit'e pinli olarak derlenir, binary kullanılır.
+- Lisansı okunamamış veya belirsiz olan hiçbir koda dokunulmaz.
+- Düşük yıldızlı ve lisansız repolardan kod alınmaz, yalnızca fikir kaynağı olarak kullanılır.
