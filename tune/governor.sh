@@ -45,22 +45,46 @@ run_cmd() {
 echo "=== Tune: CPU Governor ==="
 echo "İşlem: $ACTION"
 
+STATE_DIR="/var/lib/pi5-llm"
+STATE_FILE="$STATE_DIR/governor.orig"
+
 if [ "$ACTION" = "apply" ]; then
     TARGET="performance"
-else
-    TARGET="ondemand"
-fi
-
-if [ "$DRY_RUN" -eq 1 ]; then
-    run_cmd "echo $TARGET | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor"
-else
-    # Sadece Pi'de ve root ise çalışır, bu yüzden dry-run dışı gerçek koşuda mock edemeyiz, 
-    # ama hata vermemesi için kontrol edelim.
-    if ls /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor >/dev/null 2>&1; then
-        echo "$TARGET" | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor > /dev/null
-        echo "Governor '$TARGET' yapıldı."
+    
+    if [ "$DRY_RUN" -eq 1 ]; then
+        run_cmd "sudo mkdir -p $STATE_DIR"
+        run_cmd "cat /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor | head -n 1 | sudo tee $STATE_FILE"
+        run_cmd "echo $TARGET | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor"
     else
-        echo "Hata: /sys/devices/... yolu bulunamadı (Pi'de değil misiniz?)."
-        exit 1
+        if ls /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor >/dev/null 2>&1; then
+            run_cmd sudo mkdir -p "$STATE_DIR"
+            # Sadece ilk çekirdeğin değerini alıp kaydediyoruz, hepsi genelde aynıdır
+            ORIG=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)
+            echo "$ORIG" | sudo tee "$STATE_FILE" > /dev/null
+            echo "$TARGET" | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor > /dev/null
+            echo "Governor '$TARGET' yapıldı (Eski: $ORIG kaydedildi)."
+        else
+            echo "Hata: /sys/devices/... yolu bulunamadı (Pi'de değil misiniz?)."
+            exit 1
+        fi
+    fi
+else
+    if [ "$DRY_RUN" -eq 1 ]; then
+        run_cmd "cat $STATE_FILE | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor"
+    else
+        if ls /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor >/dev/null 2>&1; then
+            if [ -f "$STATE_FILE" ]; then
+                TARGET=$(cat "$STATE_FILE")
+                echo "$TARGET" | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor > /dev/null
+                echo "Governor eski haline ('$TARGET') döndürüldü."
+            else
+                echo "Uyarı: $STATE_FILE bulunamadı, varsayılan 'ondemand' yapılıyor."
+                echo "ondemand" | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor > /dev/null
+            fi
+        else
+            echo "Hata: /sys/devices/... yolu bulunamadı."
+            exit 1
+        fi
     fi
 fi
+
