@@ -1,0 +1,47 @@
+# Devir Teslim: Antigravity'den Claude'a
+
+Antigravity ile geliştirme bittiğinde bu listeyi doldur ve Claude'a devret. Claude bu listedeki her maddeyi bağımsız doğrular.
+
+## Antigravity'nin doldurduğu kısım
+
+- Tamamlanan fazlar / görevler: 
+- Tamamlanmayan veya bilinçli atlanan görevler ve nedeni: 
+- Pi 5 ölçümleri yapıldı mı? Hangi tarihte, hangi soğutma ile: 
+- Bilinen hatalar ve sınırlar: 
+- Repo public mi private mı: 
+- Emirhan'ın Claude'dan özellikle istediği şey: 
+
+## Claude'un doğrulama listesi
+
+**Repo ve güvenlik**
+- [ ] `git rev-parse --show-toplevel` bu klasör, `git remote -v` yalnızca GitHub.
+- [ ] GitLab (staj) reposuna hiçbir dosya karışmamış.
+- [ ] `git log -p` içinde sır yok (anahtar, token, `.env`).
+- [ ] Commit geçmişi gerçek: boş veya geriye tarihli commit yok.
+- [ ] `.gitignore` modelleri ve ham sonuçları dışarıda tutuyor.
+
+**Lisans**
+- [ ] `LICENSE` var. `THIRD_PARTY.md` her upstream için lisansı doğru yazıyor.
+- [ ] Lisansı belirsiz kod repoya girmemiş.
+
+**Doğruluk**
+- [ ] README ve docs'taki her rakamın `results/` altında ham dayanağı var.
+- [ ] Web'den kopyalanmış rakam sonuç diye yazılmamış.
+- [ ] "Zeki ve hızlı" iddiaları spec Bölüm 1'deki sınırlarla çelişmiyor.
+- [ ] Router gizlilik uyarısı README'de var, varsayılan kapalı.
+
+**Çalışırlık**
+- [ ] CI yeşil (`shellcheck`, `ruff`, link kontrolü).
+- [ ] `runtime/build.sh` ve `install.sh` temiz Pi OS'te (veya kanıtlı log ile) çalışıyor.
+- [ ] `scripts/smoke.sh` geçiyor.
+- [ ] `tune/` her ayar için `revert` çalışıyor.
+- [ ] `engine/` testleri referansla eşleşiyor, kaybettiği kıyaslar dürüstçe yazılmış.
+
+**Görünüm**
+- [ ] README: amaç, sınırlar, tablo, kurulum, diyagram.
+- [ ] Milestone ve issue'lar plana uyuyor, kapananlar gerçekten bitmiş.
+- [ ] Public'e çevirme ölçütü (PLAN.md sonu) sağlanıyor.
+
+## Sonuç
+
+Claude doğrulama sonucunu buraya yazar: geçenler, düzeltilenler, Emirhan'ın kararı gereken maddeler.

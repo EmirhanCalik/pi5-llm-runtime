@@ -1,0 +1,38 @@
+# Models
+*.gguf
+*.bin
+
+# Build artifacts
+build/
+*.o
+*.a
+
+# Raw benchmark results (summary is tracked, raw is not)
+results/raw/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
