@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
+import hashlib
 import os
 import sys
-import yaml
 import urllib.request
-import hashlib
+
+import yaml
+
 
 def main():
     if len(sys.argv) < 2:
@@ -51,7 +53,7 @@ def main():
     print(f"İndiriliyor: {url}...")
     try:
         urllib.request.urlretrieve(url, out_path)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         print(f"İndirme hatası: {e}")
         sys.exit(1)
         
