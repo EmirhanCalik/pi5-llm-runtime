@@ -1,0 +1,9 @@
+{
+  "watchdog": {
+    "poll_interval_sec": 2,
+    "max_temp_c": 80.0,
+    "max_temp_duration_sec": 10,
+    "cooldown_target_temp_c": 55.0,
+    "cooldown_poll_interval_sec": 5
+  }
+}
