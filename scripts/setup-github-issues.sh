@@ -42,8 +42,11 @@ LABEL_COLORS=("d73a4a" "0e8a16" "1d76db" "5319e7" "fbca04" "b60205" "0075ca")
 for i in "${!LABELS[@]}"; do
   label="${LABELS[$i]}"
   color="${LABEL_COLORS[$i]}"
-  gh label create "$label" --repo "$REPO" --color "$color" --force 2>/dev/null && \
-    echo "Label oluşturuldu/güncellendi: $label" || true
+  if gh label create "$label" --repo "$REPO" --color "$color" --force 2>/dev/null; then
+    echo "Label oluşturuldu/güncellendi: $label"
+  else
+    echo "Label oluşturulamadı (muhtemelen zaten var): $label"
+  fi
 done
 
 echo ""
