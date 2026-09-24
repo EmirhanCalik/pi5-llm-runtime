@@ -46,11 +46,16 @@ def test_watchdog_decision():
     dec, sec = watchdog.watchdog_decision(75.0, {"current_issue": True, "raw": "0x4"}, 0, config)
     assert dec == "abort_throttled"
 
-def test_parse_llama_bench_output():
-    out = ["test_pp=15.5", "test_tg=8.2"]
+def test_parse_llama_bench_output(tmp_path):
+    out = [
+        "| build | commit | model | model size | test | t/s |",
+        "| --- | --- | --- | --- | --- | --- |",
+        "| HEAD | b3561 | tinyllama | 1.10 GiB | pp512 | 10.00 ± 0.00 |",
+        "| HEAD | b3561 | tinyllama | 1.10 GiB | tg128 | 15.00 ± 0.00 |"
+    ]
     pp, tg = run.parse_llama_bench_output(out)
-    assert pp == "15.5"
-    assert tg == "8.2"
+    assert pp == "10.00"
+    assert tg == "15.00"
 
 def test_write_markdown_table(tmp_path):
     data = [{

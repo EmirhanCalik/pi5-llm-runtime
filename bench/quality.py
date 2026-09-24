@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 import argparse
+import os
 import sys
 
 import watchdog
+import yaml
 
 
 def run_perplexity(model, quant, config, reader):
@@ -39,9 +41,18 @@ def main():
     config = watchdog.load_config()
     reader = watchdog.VcgencmdReader(args.dry_run)
     
-    models_to_test = [
-        {"model": "dummy-1B", "quant": "Q4_0"}
-    ]
+    models_yaml = os.path.join(os.path.dirname(__file__), "models.yaml")
+    if not os.path.exists(models_yaml):
+        print(f"Hata: {models_yaml} bulunamadı.")
+        sys.exit(1)
+        
+    with open(models_yaml, "r", encoding="utf-8") as f:
+        models_data = yaml.safe_load(f)
+        
+    models_to_test = []
+    for m in models_data.get("models", []):
+        if not m.get("skip"):
+            models_to_test.append({"model": m["name"], "quant": m["quant"]})
 
     for item in models_to_test:
         watchdog.wait_cooldown(config, reader)
