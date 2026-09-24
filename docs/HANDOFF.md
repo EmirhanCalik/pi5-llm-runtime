@@ -4,19 +4,22 @@ Antigravity ile geliştirme bittiğinde bu listeyi doldur ve Claude'a devret. Cl
 
 ## Antigravity'nin doldurduğu kısım
 
-- Tamamlanan fazlar / görevler: Faz 0 tamamen tamamlandı (0.1–0.6). Detay:
-  - 0.1: git init ile bağımsız repo. Remote yalnızca GitHub (https://github.com/EmirhanCalik/pi5-llm-runtime).
-  - 0.2: İskelet yapı (runtime/, bench/, serve/, tune/, engine/, scripts/, results/, docs/findings/). Her birinde README.md. .gitignore mevcut.
-  - 0.3: MIT LICENSE (taslak). THIRD_PARTY.md: llama.cpp (MIT), BitNet (MIT), llama2.c (MIT), picolm/RightNow-AI (MIT) — tümü upstream'den 2026-09-24 tarihinde doğrulandı.
-  - 0.4: README.md — dürüst sınırlar, "ölçümler bekleniyor" durumu, gizlilik notu. Uydurma rakam yok.
-  - 0.5: GitHub Actions CI — shellcheck, ruff, markdown-link-check.
-  - 0.6: 4 milestone, 7 label, 24 issue GitHub'da oluşturuldu. Faz 0 issue'ları kapatıldı.
-- Tamamlanmayan veya bilinçli atlanan görevler ve nedeni: Faz 1–3 henüz başlanmadı. Faz 1 tamamı needs-pi etiketli (1.5 hariç). Pi 5 erişimi olmadan ilerlenemez.
-- Pi 5 ölçümleri yapıldı mı? Hangi tarihte, hangi soğutma ile: Hayır, hiçbir Pi 5 ölçümü yapılmadı. Tüm sayısal değerler "ölçülmedi" olarak işaretli.
+- Tamamlanan fazlar / görevler: Faz 0 bitti. Faz 1 ve Faz 2'deki `needs-pi` görevleri (1.6 ve 2.2 hariç) "Pi olmadan hazır" modunda (mock ve dry-run destekli) kodlandı ve birim testleri (pytest) eklendi.
+  - 1.1: `runtime/build.sh` (llama.cpp build).
+  - 1.2: `scripts/sysinfo.sh` (mock destekli).
+  - 1.3 ve 1.4: `bench/run.py` ve `bench/quality.py` içine donanım güvenlik watchdog'u gömüldü. Birim testleri yazıldı.
+  - 1.5: `bench/models.yaml` eklendi.
+  - 2.1: `tune/governor.sh` ve `headless.sh` eklendi.
+  - 2.3: `serve/llama-server.service` ve `setup_service.sh` eklendi.
+  - 2.4: `serve/smoke.sh` eklendi.
+  - 2.5: `serve/router.py` (opsiyonel hybrid router) eklendi ve birim testleri yazıldı.
+  - 2.6: `install.sh` eklendi.
+  - Pi 5 geldiğinde çalıştırılacak ilk adımlar için `docs/PI5-FIRST-RUN.md` hazırlandı.
+- Tamamlanmayan veya bilinçli atlanan görevler ve nedeni: Faz 1.6 (İlk gerçek ölçüm), Faz 2.2 (Ayar ölçümü) ve Faz 3 (Kendi çekirdek) Pi 5 fiziksel cihazı gerektirdiği için atlandı.
+- Pi 5 ölçümleri yapıldı mı? Hangi tarihte, hangi soğutma ile: Hayır, hiçbir Pi 5 ölçümü yapılmadı. Tüm sayısal değerler "ölçülmedi" veya "mock" olarak işaretli.
 - Bilinen hatalar ve sınırlar:
-  - CI henüz çalıştırılıp doğrulanmadı (push sonrası GitHub Actions ilk çalışmayı bekliyor).
+  - CI (shellcheck, ruff) ve pytest yerelde %100 çalışıyor ve yeşil.
   - picolm referansı: spec'te hangi picolm repo'su kastedildiği kesin değil. RightNow-AI/picolm (MIT) kullanılabilir; Labeeb2339/picolm lisanssız, yalnızca fikir kaynağı.
-  - Windows'ta CRLF uyarıları mevcut; fonksiyonelliği etkilemiyor.
 - Repo public mi private mı: Private. Public'e çevirme ölçütleri PLAN.md'de tanımlı, henüz karşılanmadı.
 - Emirhan'ın Claude'dan özellikle istediği şey: (Emirhan dolduracak)
 
