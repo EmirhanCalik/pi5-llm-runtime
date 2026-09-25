@@ -48,11 +48,18 @@ def test_watchdog_decision():
 
 def test_parse_llama_bench_output(tmp_path):
     out = [
-        "| build | commit | model | model size | test | t/s |",
-        "| --- | --- | --- | --- | --- | --- |",
-        "| HEAD | b3561 | tinyllama | 1.10 GiB | pp512 | 10.00 ± 0.00 |",
-        "| HEAD | b3561 | tinyllama | 1.10 GiB | tg128 | 15.00 ± 0.00 |"
+        '{',
+        '"test": {"type": "prompt"},',
+        '"results": [{"tokens_per_second": 10.0}]',
+        '},',
+        '{',
+        '"test": {"type": "gen"},',
+        '"results": [{"tokens_per_second": 15.0}]',
+        '}'
     ]
+    # Make it a valid JSON array
+    out.insert(0, "[")
+    out.append("]")
     pp, tg = run.parse_llama_bench_output(out)
     assert pp == "10.00"
     assert tg == "15.00"
@@ -60,12 +67,13 @@ def test_parse_llama_bench_output(tmp_path):
 def test_write_markdown_table(tmp_path):
     data = [{
         "model": "M1", "quant": "Q4", "thread": 4, "context": 512,
-        "pp_tok_s": "10", "tg_tok_s": "15", "ram": "4GB", "temp": "50", "status": "ok"
+        "pp_tok_s": "10", "tg_tok_s": "15", "ram": "4MB", "temp": "50", "status": "ok"
     }]
     p = tmp_path / "SUMMARY.md"
     run.write_markdown_table(data, str(p))
-    content = p.read_text()
-    assert "| M1 | Q4 | 4 | 512 | 10 | 15 | 4GB | 50 | ok |" in content
+    content = p.read_text(encoding="utf-8")
+    assert "| M1 | Q4 | 4 | 512 | 10 | 15 | 4MB | 50 | ok |" in content
+    assert "Model boyutu (dosya)" in content
 
 import platform
 

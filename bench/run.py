@@ -12,24 +12,40 @@ RESULTS_DIR = os.path.join(os.path.dirname(__file__), "..", "results")
 MODELS_YAML = os.path.join(os.path.dirname(__file__), "models.yaml")
 
 def parse_llama_bench_output(stdout_lines):
-    pp_tok = "ölçülmedi"
-    tg_tok = "ölçülmedi"
-    for line in stdout_lines:
-        if "|" in line and "build" not in line and "---" not in line:
-            parts = [p.strip() for p in line.split("|") if p.strip()]
-            if len(parts) >= 6:
-                test_type = parts[4]
-                ts = parts[5].split("±")[0].strip()
-                if "pp" in test_type:
-                    pp_tok = ts
-                elif "tg" in test_type:
-                    tg_tok = ts
-    return pp_tok, tg_tok
+    # JSON stdout may have other logs before the array. Try to find the '[' or '{'
+    out_str = "\n".join(stdout_lines)
+    try:
+        # Find first '[' or '{'
+        start = out_str.find("[")
+        if start == -1:
+            start = out_str.find("{")
+        if start != -1:
+            data = json.loads(out_str[start:])
+            if not isinstance(data, list):
+                data = [data]
+                
+            pp_tok = "ölçülmedi"
+            tg_tok = "ölçülmedi"
+            
+            for item in data:
+                test_type = item.get("test", {}).get("type", "")
+                results = item.get("results", [])
+                if not results:
+                    continue
+                tps = f"{results[0].get('tokens_per_second', 0):.2f}"
+                if "prompt" in test_type or "pp" in test_type:
+                    pp_tok = tps
+                elif "gen" in test_type or "tg" in test_type:
+                    tg_tok = tps
+            return pp_tok, tg_tok
+    except json.JSONDecodeError:
+        pass
+    return "ölçülmedi", "ölçülmedi"
 
 def write_markdown_table(data, filepath):
     with open(filepath, "w", encoding="utf-8") as f:
-        f.write("| Model | Quant | Thread | Context | pp tok/s | tg tok/s | RAM | Sıcaklık | Durum |\n")
-        f.write("|-------|-------|--------|---------|----------|----------|-----|----------|-------|\n")
+        f.write("| Model | Quant | Thread | Context | pp tok/s | tg tok/s | Model boyutu (dosya) | Sıcaklık | Durum |\n")
+        f.write("|-------|-------|--------|---------|----------|----------|----------------------|----------|-------|\n")
         for row in data:
             ram = row.get("ram", "ölçülmedi")
             f.write(f"| {row['model']} | {row['quant']} | {row['thread']} | {row['context']} | {row['pp_tok_s']} | {row['tg_tok_s']} | {ram} | {row['temp']} | {row['status']} |\n")
@@ -49,6 +65,9 @@ def main():
     parser = argparse.ArgumentParser(description="LLM Benchmark Run Script with Watchdog")
     parser.add_argument("--dry-run", action="store_true", help="Print commands without running")
     parser.add_argument("--yes", action="store_true", help="Actually run the benchmarks")
+    parser.add_argument("--only", type=str, help="Only run a specific model")
+    parser.add_argument("--max-size-mb", type=int, help="Skip models larger than this size")
+    parser.add_argument("--all", action="store_true", help="Run all models in the matrix (default is only the smallest)")
     args = parser.parse_args()
 
     if not args.yes and not args.dry_run:
@@ -68,8 +87,12 @@ def main():
     matrix = []
     for m in models_data.get("models", []):
         if m.get("skip"):
-            print(f"Atlanıyor: {m['name']} ({m.get('skip')})")
             continue
+        if args.only and m["name"] != args.only:
+            continue
+        if args.max_size_mb and m.get("size_mb", 0) > args.max_size_mb:
+            continue
+            
         matrix.append({
             "model": m["name"],
             "quant": m["quant"],
@@ -77,6 +100,17 @@ def main():
             "context": 512,
             "size_mb": m.get("size_mb", 0)
         })
+
+    # Boyuta göre artan sırala
+    matrix.sort(key=lambda x: x["size_mb"])
+    
+    if not matrix:
+        print("Çalıştırılacak model bulunamadı.")
+        sys.exit(1)
+        
+    if not args.all and not args.only:
+        print("Sadece en küçük model seçildi (Tümünü çalıştırmak için --all kullanın).")
+        matrix = [matrix[0]]
 
     results = []
     raw_results = []
@@ -92,16 +126,18 @@ def main():
     for item in matrix:
         watchdog.wait_cooldown(config, reader)
         
+        aborted = False
         for i in range(5):
             print(f"\n--- {item['model']} ({item['quant']}, th:{item['thread']}, ctx:{item['context']}) - Tekrar {i} ---")
             
             model_path = os.path.join(os.path.dirname(__file__), "..", "models", f"{item['model']}.gguf")
             if args.dry_run:
-                # Mock llama-bench output directly from shell
-                cmd = ["echo", f"| HEAD | b3561 | {item['model']} | 1.10 GiB | pp512 | 10.{i} ± 0.00 |\n| HEAD | b3561 | {item['model']} | 1.10 GiB | tg128 | 15.{i} ± 0.00 |"]
+                # Mock llama-bench JSON output directly from shell
+                mock_json = '[{"test": {"type": "prompt"}, "results": [{"tokens_per_second": 10.0}]}, {"test": {"type": "gen"}, "results": [{"tokens_per_second": 15.0}]}]'
+                cmd = ["echo", mock_json]
             else:
                 llama_bench = os.path.join(os.path.dirname(__file__), "..", "runtime", "build-native", "bin", "llama-bench")
-                cmd = [llama_bench, "-m", model_path, "-t", str(item['thread']), "-c", str(item['context']), "-p", "512", "-n", "128"]
+                cmd = [llama_bench, "-m", model_path, "-t", str(item['thread']), "-c", str(item['context']), "-p", "512", "-n", "128", "-o", "json"]
             
             status, out_lines, max_temp, past_issue = watchdog.run_with_watchdog(cmd, config, reader)
             
@@ -123,10 +159,11 @@ def main():
             }
             
             if "aborted" in status:
-                print("Test abort edildi, diğer tekrarlar atlanıyor.")
+                print("Test abort edildi, bu modelin diğer tekrarları atlanıyor.")
                 results.append(run_data)
                 raw_results.append({"iteration": i, "data": run_data, "raw_out": out_lines})
                 watchdog.wait_cooldown(config, reader)
+                aborted = True
                 break
             
             if i > 0: # İlk koşu ısınma, atla
@@ -134,6 +171,10 @@ def main():
                 raw_results.append({"iteration": i, "data": run_data, "raw_out": out_lines})
             
             watchdog.wait_cooldown(config, reader)
+            
+        if aborted:
+            print(f"Uyarı: {item['model']} abort edildiği için sonraki daha büyük modellere geçilmeyecek.")
+            break
 
     summary_path = os.path.join(RESULTS_DIR, "SUMMARY.md")
     write_markdown_table(results, summary_path)

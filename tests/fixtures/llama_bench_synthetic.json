@@ -1,0 +1,32 @@
+[
+  {
+    "_comment": "SENTETİK, Pi'den gerçek çıktıyla değiştirilecek",
+    "model": {
+      "filename": "tinyllama.gguf"
+    },
+    "test": {
+      "n_threads": 4,
+      "n_prompt": 512,
+      "n_gen": 0,
+      "type": "prompt"
+    },
+    "results": [
+      {
+        "tokens_per_second": 10.0
+      }
+    ]
+  },
+  {
+    "test": {
+      "n_threads": 4,
+      "n_prompt": 0,
+      "n_gen": 128,
+      "type": "gen"
+    },
+    "results": [
+      {
+        "tokens_per_second": 15.0
+      }
+    ]
+  }
+]
