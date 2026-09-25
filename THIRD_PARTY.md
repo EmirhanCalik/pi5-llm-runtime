@@ -59,6 +59,15 @@ Her projenin lisansı upstream repo'dan okunarak doğrulanmıştır.
 
 ---
 
+## p-e-w/heretic
+
+- **Repo:** https://github.com/p-e-w/heretic
+- **Lisans:** AGPL-3.0
+- **Kullanım:** Sadece `docs/OPTIONAL-MODELS.md` içinde belgelendirme amaçlı referans. 
+- **Not:** KOD KULLANILMIYOR. Sadece güvenlik hizalamasını (alignment) tartışmak için bir referans olarak eklenmiştir. Repoya herhangi bir kod kopyalanmamıştır (AGPL bulaşmasını önlemek için).
+
+---
+
 ## Genel kurallar
 
 - Yukarıdaki projelerden hiçbirinin kaynak kodu bu repoya dahil edilmez (fork yok).
