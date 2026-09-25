@@ -33,7 +33,13 @@ if [ ! -f "$COMMIT_FILE" ]; then
     echo "Hata: $COMMIT_FILE bulunamadı."
     exit 1
 fi
-COMMIT=$(cat "$COMMIT_FILE")
+COMMIT=$(tr -d '[:space:]' < "$COMMIT_FILE")
+
+# Hash 40 hex karakter olmalı
+if ! echo "$COMMIT" | grep -qE '^[0-9a-f]{40}$'; then
+    echo "Hata: LLAMA_CPP_COMMIT geçersiz hash ($COMMIT). 40 hex karakter olmalı."
+    exit 1
+fi
 
 run_cmd() {
     if [ "$DRY_RUN" -eq 1 ]; then
