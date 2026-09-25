@@ -97,18 +97,19 @@ if [ "$ACTION" = "install" ]; then
 
     if [ "$DRY_RUN" -eq 1 ]; then
         run_cmd "sudo mkdir -p /opt/pi5-llm-runtime/runtime/build-native/bin /opt/pi5-llm-runtime/serve /opt/pi5-llm-runtime/models"
-        run_cmd "sudo cp -a $DIR/../runtime/build-native/bin/llama-server /opt/pi5-llm-runtime/runtime/build-native/bin/ || true"
+        run_cmd "sudo cp -a $DIR/../runtime/build-native/bin/. /opt/pi5-llm-runtime/runtime/build-native/bin/ || true"
         run_cmd "sudo cp -a $DIR/thermal_watch.sh /opt/pi5-llm-runtime/serve/"
         run_cmd "sudo chown -R root:root /opt/pi5-llm-runtime"
         run_cmd "sudo chmod -R 755 /opt/pi5-llm-runtime"
         run_cmd "sudo cp -a $MODEL_PATH /opt/pi5-llm-runtime/models/"
         run_cmd "sudo chown -R pi5llm:pi5llm /opt/pi5-llm-runtime/models"
         run_cmd "sudo chmod -R 644 /opt/pi5-llm-runtime/models/* || true"
+        run_cmd "ldd /opt/pi5-llm-runtime/runtime/build-native/bin/llama-server | grep 'not found' && exit 1 || true"
     else
         sudo mkdir -p /opt/pi5-llm-runtime/runtime/build-native/bin /opt/pi5-llm-runtime/serve /opt/pi5-llm-runtime/models
         # Hata vermesin diye kontrol et
-        if [ -f "$DIR/../runtime/build-native/bin/llama-server" ]; then
-            sudo cp -a "$DIR/../runtime/build-native/bin/llama-server" /opt/pi5-llm-runtime/runtime/build-native/bin/
+        if [ -d "$DIR/../runtime/build-native/bin" ]; then
+            sudo cp -a "$DIR/../runtime/build-native/bin/." /opt/pi5-llm-runtime/runtime/build-native/bin/
         fi
         sudo cp -a "$DIR/thermal_watch.sh" /opt/pi5-llm-runtime/serve/
         sudo chown -R root:root /opt/pi5-llm-runtime
@@ -120,6 +121,11 @@ if [ "$ACTION" = "install" ]; then
         
         if [ ! -x "/opt/pi5-llm-runtime/serve/thermal_watch.sh" ]; then
             echo "Hata: /opt/pi5-llm-runtime/serve/thermal_watch.sh kopyalanamadi veya calistirilabilir degil!"
+            exit 1
+        fi
+        
+        if ldd /opt/pi5-llm-runtime/runtime/build-native/bin/llama-server 2>/dev/null | grep -q "not found"; then
+            echo "Hata: llama-server bazi paylasimli kutuphaneleri bulamadi (ldd not found)."
             exit 1
         fi
     fi
