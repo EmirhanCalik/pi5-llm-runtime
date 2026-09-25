@@ -23,6 +23,8 @@ Servisi LAN modunda kurmak için aşağıdaki komutu kullanın. Bu mod seçildi�
 ./serve/setup_service.sh install /path/to/model.gguf --lan
 ```
 
+**Kurulum Yolları:** Kurulum scripti `llama-server`, `thermal_watch.sh` ve modeli `/opt/pi5-llm-runtime` dizinine kopyalar. `pi5llm` kullanıcısı modele sadece okunur erişime sahiptir. Sistem servis dosyaları `/etc/systemd/system/` dizinine yerleştirilir.
+
 Ekranda size bir kerelik gösterilecek olan **API Anahtarını** mutlaka kaydedin.
 
 Ardından servisi başlatın:

@@ -1,7 +1,8 @@
 [Unit]
 Description=llama.cpp Server
 After=network.target pi5-llm-thermal-watch.service
-Wants=pi5-llm-thermal-watch.service
+Requires=pi5-llm-thermal-watch.service
+BindsTo=pi5-llm-thermal-watch.service
 StartLimitIntervalSec=60
 StartLimitBurst=3
 
