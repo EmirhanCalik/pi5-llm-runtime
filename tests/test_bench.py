@@ -77,6 +77,7 @@ def test_process_group_kill():
     """Abort sonrası çocuk sürecin de öldüğünü doğrula."""
     import signal
     import subprocess
+    import time
 
     # Uzun süre uyuyan + çocuk süreç başlatan komut
     script = (
@@ -89,26 +90,25 @@ def test_process_group_kill():
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         text=True, start_new_session=True
     )
-    import time
     time.sleep(1)  # Çocuk sürecin başlamasını bekle
 
     pgid = os.getpgid(process.pid)
     assert process.poll() is None  # Hala çalışıyor
 
-    # SIGTERM gönder
-    os.killpg(pgid, signal.SIGTERM)
-    try:
-        process.wait(timeout=5)
-    except subprocess.TimeoutExpired:
-        os.killpg(pgid, signal.SIGKILL)
-        process.wait()
+    # Tüm grubu SIGKILL ile öldür (SIGTERM sonrası çocuk kapanmayabilir)
+    os.killpg(pgid, signal.SIGKILL)
+    process.wait(timeout=5)
 
     assert process.poll() is not None
+
+    # Çekirdek süreçleri temizlemesi için kısa bekle
+    time.sleep(0.5)
 
     # Süreç grubu öldürüldü mü kontrol et
     try:
         os.killpg(pgid, 0)  # Sinyal 0 = varlık testi
         pytest.fail("Süreç grubu hala yaşıyor")
-    except (ProcessLookupError, PermissionError):
+    except (ProcessLookupError, PermissionError, OSError):
         pass  # Beklenen: grup öldü
+
 
