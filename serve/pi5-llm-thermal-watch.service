@@ -1,0 +1,12 @@
+[Unit]
+Description=pi5-llm Thermal Watchdog
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/opt/pi5-llm-runtime/serve/thermal_watch.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
