@@ -28,19 +28,21 @@ def parse_llama_bench_output(stdout_lines):
             tg_tok = "ölçülmedi"
             
             for item in data:
-                test_type = item.get("test", {}).get("type", "")
-                results = item.get("results", [])
-                if not results:
-                    continue
-                tps = f"{results[0].get('tokens_per_second', 0):.2f}"
-                if "prompt" in test_type or "pp" in test_type:
+                n_prompt = item.get("n_prompt", 0)
+                n_gen = item.get("n_gen", 0)
+                avg_ts = float(item.get("avg_ts", 0.0))
+                
+                tps = f"{avg_ts:.2f}"
+                
+                if n_prompt > 0 and n_gen == 0:
                     pp_tok = tps
-                elif "gen" in test_type or "tg" in test_type:
+                elif n_gen > 0 and n_prompt == 0:
                     tg_tok = tps
+                    
             return pp_tok, tg_tok
-    except json.JSONDecodeError:
-        pass
-    return "ölçülmedi", "ölçülmedi"
+    except json.JSONDecodeError as e:
+        print(f"JSON Parse Error: {e}")
+    return "parse_error", "parse_error"
 
 def write_markdown_table(data, filepath):
     with open(filepath, "w", encoding="utf-8") as f:
@@ -133,13 +135,13 @@ def main():
             model_path = os.path.join(os.path.dirname(__file__), "..", "models", f"{item['model']}.gguf")
             if args.dry_run:
                 # Mock llama-bench JSON output directly from shell
-                mock_json = '[{"test": {"type": "prompt"}, "results": [{"tokens_per_second": 10.0}]}, {"test": {"type": "gen"}, "results": [{"tokens_per_second": 15.0}]}]'
+                mock_json = '[{"n_prompt": 512, "n_gen": 0, "avg_ts": 10.0, "stddev_ts": 0.5}, {"n_prompt": 0, "n_gen": 128, "avg_ts": 15.0, "stddev_ts": 0.5}]'
                 cmd = ["echo", mock_json]
             else:
                 llama_bench = os.path.join(os.path.dirname(__file__), "..", "runtime", "build-native", "bin", "llama-bench")
-                cmd = [llama_bench, "-m", model_path, "-t", str(item['thread']), "-c", str(item['context']), "-p", "512", "-n", "128", "-o", "json"]
+                cmd = [llama_bench, "-m", model_path, "-t", str(item['thread']), "-d", str(item['context']), "-p", "512", "-n", "128", "-o", "json"]
             
-            status, out_lines, max_temp, past_issue = thermal_guard.run_with_watchdog(cmd, config, reader)
+            status, out_lines, err_lines, max_temp, past_issue = thermal_guard.run_with_watchdog(cmd, config, reader, merge_stderr=False)
             
             if past_issue:
                 status += " (past_throttle)"
@@ -161,14 +163,14 @@ def main():
             if "aborted" in status:
                 print("Test abort edildi, bu modelin diğer tekrarları atlanıyor.")
                 results.append(run_data)
-                raw_results.append({"iteration": i, "data": run_data, "raw_out": out_lines})
+                raw_results.append({"iteration": i, "data": run_data, "raw_out": out_lines, "raw_err": err_lines})
                 thermal_guard.wait_cooldown(config, reader)
                 aborted = True
                 break
             
             if i > 0: # İlk koşu ısınma, atla
                 results.append(run_data)
-                raw_results.append({"iteration": i, "data": run_data, "raw_out": out_lines})
+                raw_results.append({"iteration": i, "data": run_data, "raw_out": out_lines, "raw_err": err_lines})
             
             thermal_guard.wait_cooldown(config, reader)
             

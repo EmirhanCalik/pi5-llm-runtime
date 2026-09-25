@@ -49,12 +49,14 @@ def test_thermal_guard_decision():
 def test_parse_llama_bench_output(tmp_path):
     out = [
         '{',
-        '"test": {"type": "prompt"},',
-        '"results": [{"tokens_per_second": 10.0}]',
+        '"n_prompt": 512,',
+        '"n_gen": 0,',
+        '"avg_ts": 10.0',
         '},',
         '{',
-        '"test": {"type": "gen"},',
-        '"results": [{"tokens_per_second": 15.0}]',
+        '"n_prompt": 0,',
+        '"n_gen": 128,',
+        '"avg_ts": 15.0',
         '}'
     ]
     # Make it a valid JSON array

@@ -2,6 +2,8 @@
 
 Raspberry Pi 5 (16 GB) üzerinde yerel LLM çalıştırmak için **çalıştırma katmanı**: runtime, benchmark, servis, sistem ayarı.
 
+> **Not:** Yalnızca Linux (Raspberry Pi OS) hedeflenir, Windows desteklenmez.
+
 ## Amaç
 
 - Temiz Pi OS'te tek komutla kurulum.

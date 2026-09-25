@@ -168,23 +168,29 @@ def _kill_process_group(process, timeout=5):
         os.killpg(pgid, signal.SIGKILL)
         process.wait()
 
-def run_with_watchdog(cmd, config, reader):
+def run_with_watchdog(cmd, config, reader, merge_stderr=True):
     wd = config["watchdog"]
     
     if reader.dry_run:
         print(f"[DRY-RUN] Komut: {' '.join(cmd)}")
-        return "ok", ["test_pp=10.0\n", "test_tg=15.0\n"], 45.0, False
+        return "ok", ["test_pp=10.0\n", "test_tg=15.0\n"], [], 45.0, False
         
     print(f"[RUN] Komut: {' '.join(cmd)}")
     
     past_issue = check_initial_health(reader)
     
+    stderr_target = subprocess.STDOUT if merge_stderr else subprocess.PIPE
     process = subprocess.Popen(
-        cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        cmd, stdout=subprocess.PIPE, stderr=stderr_target,
         text=True, start_new_session=True
     )
     out_thread = NonBlockingReader(process.stdout)
     out_thread.start()
+    
+    err_thread = None
+    if not merge_stderr:
+        err_thread = NonBlockingReader(process.stderr)
+        err_thread.start()
     
     temp_high_sec = 0
     max_temp_seen = 0.0
@@ -215,7 +221,12 @@ def run_with_watchdog(cmd, config, reader):
             status = "aborted_exception"
     
     out_thread.join(timeout=5)
-    return status, out_thread.output, max_temp_seen, past_issue
+    err_lines = []
+    if err_thread:
+        err_thread.join(timeout=5)
+        err_lines = err_thread.output
+        
+    return status, out_thread.output, err_lines, max_temp_seen, past_issue
 
 if __name__ == "__main__":
     # Command line wrapper feature: python -m bench.thermal_guard --cmd "make -j 4"
@@ -234,7 +245,7 @@ if __name__ == "__main__":
     r = VcgencmdReader(args.dry_run)
     
     try:
-        stat, out, mtemp, pissue = run_with_watchdog(cmd_to_run, c, r)
+        stat, out, err, mtemp, pissue = run_with_watchdog(cmd_to_run, c, r)
         if stat != "ok":
             sys.exit(1)
         sys.exit(0)
