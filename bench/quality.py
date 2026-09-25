@@ -21,7 +21,7 @@ def run_perplexity(model, quant, config, reader):
         llama_ppl = os.path.join(os.path.dirname(__file__), "..", "runtime", "build-native", "bin", "llama-perplexity")
         cmd = [llama_ppl, "-m", model_path, "-f", data_path]
         
-    status, out_lines, _err_lines, max_temp, past_issue = thermal_guard.run_with_watchdog(cmd, config, reader)
+    status, out_lines, _err_lines, max_temp, past_issue = thermal_guard.run_with_watchdog(cmd, config, reader, timeout_sec=600)
     if past_issue:
         status += " (past_throttle)"
         
@@ -31,9 +31,8 @@ def run_fixed_tasks(model, quant, config, reader):
     tasks_dir = os.path.join(os.path.dirname(__file__), "tasks")
     task_files = sorted(glob.glob(os.path.join(tasks_dir, "*.txt")))
     if not task_files:
-        print(f"Uyarı: {tasks_dir} altında hiç .txt görev dosyası bulunamadı.")
-        # Test amaçlı varsayılan bir görev adı dönelim
-        task_files = [os.path.join(tasks_dir, "dummy_task.txt")]
+        print(f"Hata: {tasks_dir} altında hiç .txt görev dosyası bulunamadı.")
+        sys.exit(1)
 
     results = []
     
@@ -47,9 +46,9 @@ def run_fixed_tasks(model, quant, config, reader):
             cmd = ["echo", f"llama-cli mock {model} {task_name}"]
         else:
             llama_cli = os.path.join(os.path.dirname(__file__), "..", "runtime", "build-native", "bin", "llama-cli")
-            cmd = [llama_cli, "-m", model_path, "-f", task_file]
+            cmd = [llama_cli, "-m", model_path, "-f", task_file, "-n", "128", "-no-cnv"]
             
-        status, out_lines, _err_lines, max_temp, past_issue = thermal_guard.run_with_watchdog(cmd, config, reader)
+        status, out_lines, _err_lines, max_temp, past_issue = thermal_guard.run_with_watchdog(cmd, config, reader, timeout_sec=120)
         if past_issue:
             status += " (past_throttle)"
             
@@ -71,6 +70,7 @@ def main():
     parser = argparse.ArgumentParser(description="LLM Quality Script with Watchdog")
     parser.add_argument("--dry-run", action="store_true", help="Print commands without running")
     parser.add_argument("--yes", action="store_true", help="Actually run the benchmarks")
+    parser.add_argument("--results-dir", type=str, default=os.path.join(os.path.dirname(__file__), "..", "results"), help="Sonuç dizini")
     args = parser.parse_args()
 
     if not args.yes and not args.dry_run:
@@ -93,7 +93,7 @@ def main():
         if not m.get("skip"):
             models_to_test.append({"model": m["name"], "quant": m["quant"]})
 
-    results_dir = os.path.join(os.path.dirname(__file__), "..", "results")
+    results_dir = args.results_dir
     raw_dir = os.path.join(results_dir, "raw")
     os.makedirs(raw_dir, exist_ok=True)
     
