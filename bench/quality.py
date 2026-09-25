@@ -21,7 +21,7 @@ def run_perplexity(model, quant, config, reader):
         llama_ppl = os.path.join(os.path.dirname(__file__), "..", "runtime", "build-native", "bin", "llama-perplexity")
         cmd = [llama_ppl, "-m", model_path, "-f", data_path]
         
-    status, out_lines, max_temp, past_issue = thermal_guard.run_with_watchdog(cmd, config, reader)
+    status, out_lines, _err_lines, max_temp, past_issue = thermal_guard.run_with_watchdog(cmd, config, reader)
     if past_issue:
         status += " (past_throttle)"
         
@@ -49,7 +49,7 @@ def run_fixed_tasks(model, quant, config, reader):
             llama_cli = os.path.join(os.path.dirname(__file__), "..", "runtime", "build-native", "bin", "llama-cli")
             cmd = [llama_cli, "-m", model_path, "-f", task_file]
             
-        status, out_lines, max_temp, past_issue = thermal_guard.run_with_watchdog(cmd, config, reader)
+        status, out_lines, _err_lines, max_temp, past_issue = thermal_guard.run_with_watchdog(cmd, config, reader)
         if past_issue:
             status += " (past_throttle)"
             
