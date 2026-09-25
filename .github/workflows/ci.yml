@@ -59,6 +59,17 @@ jobs:
       - name: Run pytest
         run: pytest tests/
 
+  systemd-verify:
+    name: Systemd Verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run systemd-analyze verify
+        run: |
+          sed -e 's|SED_MODEL_PATH|/tmp/dummy.gguf|g' -e 's|SED_HOST_ARGS|--host 127.0.0.1|g' -e 's|SED_MODEL_DIR|/tmp|g' serve/llama-server.service > /tmp/llama-server.service
+          systemd-analyze verify /tmp/llama-server.service
+          systemd-analyze verify serve/pi5-llm-thermal-watch.service
+
   markdown-links:
     name: Markdown Link Check
     runs-on: ubuntu-latest
