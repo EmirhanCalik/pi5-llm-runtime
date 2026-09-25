@@ -68,8 +68,8 @@ def parse_llama_bench_output(stdout_lines):
 
 def write_markdown_table(data, filepath):
     with open(filepath, "w", encoding="utf-8") as f:
-        f.write("| Model | Quant | Threads | Depth | pp tok/s | tg tok/s | Model boyutu (dosya) | Sıcaklık | Durum | Tekrar |\n")
-        f.write("|-------|-------|---------|-------|----------|----------|----------------------|----------|-------|--------|\n")
+        f.write("| Model | Quant | Threads | Depth | pp tok/s | tg tok/s | Model boyutu (dosya) | Sıcaklık | Durum |\n")
+        f.write("|-------|-------|---------|-------|----------|----------|----------------------|----------|-------|\n")
         
         # En iyi ayarı bulmak için: gerçek koşuysa (dry run degilse) ve stddev_ts < 2.0 (makul eşik) ise,
         # en yüksek tg_tok_s değerine sahip olanı seçelim.
@@ -78,10 +78,10 @@ def write_markdown_table(data, filepath):
         
         for row in data:
             ram = row.get("ram", "ölçülmedi")
-            f.write(f"| {row['model']} | {row['quant']} | {row['n_threads']} | {row['n_depth']} | {row['pp_tok_s']} | {row['tg_tok_s']} | {ram} | {row['temp']} | {row['status']} | {row['iteration']} |\n")
+            f.write(f"| {row['model']} | {row['quant']} | {row['n_threads']} | {row['n_depth']} | {row['pp_tok_s']} | {row['tg_tok_s']} | {ram} | {row['temp']} | {row['status']} |\n")
             
             # tg_tok_s ölçülmüş ise ve float parse edilebiliyorsa
-            if row['tg_tok_s'] != "ölçülmedi" and "test" not in row['status'] and "dry" not in row['status'].lower():
+            if row['tg_tok_s'] != "ölçülmedi" and "test" not in row['status'] and "dry" not in row['status'].lower() and "DRY-RUN" not in row['status']:
                 try:
                     tg_val = float(row['tg_tok_s'])
                     # stddev_ts makul ise (örneğin ortalamanın %20'sinden az sapma)
@@ -118,6 +118,7 @@ def main():
     parser.add_argument("--all", action="store_true", help="Run all models in the matrix (default is only the smallest)")
     parser.add_argument("--threads", type=str, default="4", help="Comma separated thread counts")
     parser.add_argument("--ctx", type=str, default="512", help="Comma separated depth/context sizes")
+    parser.add_argument("--reps", type=int, default=5, help="Number of repetitions for llama-bench (default 5)")
     args = parser.parse_args()
 
     if not args.yes and not args.dry_run:
@@ -134,6 +135,9 @@ def main():
     with open(MODELS_YAML, "r", encoding="utf-8") as f:
         models_data = yaml.safe_load(f)
         
+    threads_list = [t.strip() for t in args.threads.split(',')]
+    ctx_list = [c.strip() for c in args.ctx.split(',')]
+        
     matrix = []
     for m in models_data.get("models", []):
         if m.get("skip"):
@@ -143,11 +147,15 @@ def main():
         if args.max_size_mb and m.get("size_mb", 0) > args.max_size_mb:
             continue
             
-        matrix.append({
-            "model": m["name"],
-            "quant": m["quant"],
-            "size_mb": m.get("size_mb", 0)
-        })
+        for t in threads_list:
+            for c in ctx_list:
+                matrix.append({
+                    "model": m["name"],
+                    "quant": m["quant"],
+                    "size_mb": m.get("size_mb", 0),
+                    "thread": t,
+                    "ctx": c
+                })
 
     # Boyuta göre artan sırala
     matrix.sort(key=lambda x: x["size_mb"])
@@ -158,7 +166,10 @@ def main():
         
     if not args.all and not args.only:
         print("Sadece en küçük model seçildi (Tümünü çalıştırmak için --all kullanın).")
-        matrix = [matrix[0]]
+        # Yalnızca en küçük modelin thread/ctx kombinasyonlarını tut
+        smallest_size = matrix[0]["size_mb"]
+        smallest_name = matrix[0]["model"]
+        matrix = [m for m in matrix if m["model"] == smallest_name]
 
     results = []
     raw_results = []
@@ -171,65 +182,86 @@ def main():
     from datetime import timezone
     timestamp = datetime.now(tz=timezone.utc).strftime("%Y%m%d_%H%M%S")
     
+    aborted_model = None
     for item in matrix:
+        if aborted_model and item['size_mb'] >= aborted_model['size_mb']:
+            print(f"Uyarı: {aborted_model['model']} veya daha küçüğü abort edildiği için bu modele ({item['model']}) geçilmeyecek.")
+            continue
+            
         thermal_guard.wait_cooldown(config, reader)
         
-        aborted = False
-        for i in range(5):
-            print(f"\n--- {item['model']} ({item['quant']}, th:{args.threads}, ctx:{args.ctx}) - Tekrar {i} ---")
+        print(f"\n--- {item['model']} ({item['quant']}, th:{item['thread']}, ctx:{item['ctx']}) ---")
+        
+        model_path = os.path.join(os.path.dirname(__file__), "..", "models", f"{item['model']}.gguf")
+        if args.dry_run:
+            # Mock llama-bench JSON output with single thread/depth
+            mock_json = f'[{{"n_threads": {item["thread"]}, "n_depth": {item["ctx"]}, "n_prompt": 512, "n_gen": 0, "avg_ts": 10.0, "stddev_ts": 0.5}}, {{"n_threads": {item["thread"]}, "n_depth": {item["ctx"]}, "n_prompt": 0, "n_gen": 128, "avg_ts": 15.0, "stddev_ts": 0.5}}]'
+            cmd = ["echo", mock_json]
+        else:
+            llama_bench = os.path.join(os.path.dirname(__file__), "..", "runtime", "build-native", "bin", "llama-bench")
+            # llama-bench -r (reps) bayrağını destekler ve varsayılan olarak bir ısınma (warmup) koşusu yapar. 
+            # İlk koşu ısınma olup dahil edilmez, diğer reps kadar çalışır.
+            cmd = [llama_bench, "-m", model_path, "-t", item['thread'], "-d", item['ctx'], "-p", "512", "-n", "128", "-r", str(args.reps), "-o", "json"]
+        
+        status, out_lines, err_lines, max_temp, past_issue = thermal_guard.run_with_watchdog(cmd, config, reader, merge_stderr=False)
+        
+        if args.dry_run and "aborted" not in status:
+            status = "DRY-RUN"
             
-            model_path = os.path.join(os.path.dirname(__file__), "..", "models", f"{item['model']}.gguf")
-            if args.dry_run:
-                # Mock llama-bench JSON output with multiple threads/depths
-                mock_json = '[{"n_threads": 4, "n_depth": 512, "n_prompt": 512, "n_gen": 0, "avg_ts": 10.0, "stddev_ts": 0.5}, {"n_threads": 4, "n_depth": 512, "n_prompt": 0, "n_gen": 128, "avg_ts": 15.0, "stddev_ts": 0.5}]'
-                cmd = ["echo", mock_json]
-            else:
-                llama_bench = os.path.join(os.path.dirname(__file__), "..", "runtime", "build-native", "bin", "llama-bench")
-                cmd = [llama_bench, "-m", model_path, "-t", args.threads, "-d", args.ctx, "-p", "512", "-n", "128", "-o", "json"]
+        if past_issue:
+            status += " (past_throttle)"
             
-            status, out_lines, err_lines, max_temp, past_issue = thermal_guard.run_with_watchdog(cmd, config, reader, merge_stderr=False)
+        groups = parse_llama_bench_output(out_lines)
+        
+        # Eğer groups boşsa bile kaydı tutalım
+        if not groups:
+            results.append({
+                "model": item['model'],
+                "quant": item['quant'],
+                "n_threads": item['thread'],
+                "n_depth": item['ctx'],
+                "pp_tok_s": "ölçülmedi",
+                "tg_tok_s": "ölçülmedi",
+                "stddev_ts": 0.0,
+                "temp": str(max_temp),
+                "status": status,
+                "ram": f"{item['size_mb']}MB"
+            })
             
-            if past_issue:
-                status += " (past_throttle)"
-                
-            groups = parse_llama_bench_output(out_lines)
+        for (nth, ndep), vals in groups.items():
+            run_data = {
+                "model": item['model'],
+                "quant": item['quant'],
+                "n_threads": nth,
+                "n_depth": ndep,
+                "pp_tok_s": vals["pp_tok_s"],
+                "tg_tok_s": vals["tg_tok_s"],
+                "stddev_ts": vals.get("stddev_ts", 0.0),
+                "temp": str(max_temp),
+                "status": status,
+                "ram": f"{item['size_mb']}MB"
+            }
+            results.append(run_data)
             
-            for (nth, ndep), vals in groups.items():
-                run_data = {
-                    "model": item['model'],
-                    "quant": item['quant'],
-                    "n_threads": nth,
-                    "n_depth": ndep,
-                    "pp_tok_s": vals["pp_tok_s"],
-                    "tg_tok_s": vals["tg_tok_s"],
-                    "stddev_ts": vals.get("stddev_ts", 0.0),
-                    "temp": str(max_temp),
-                    "status": status,
-                    "iteration": i,
-                    "ram": f"{item['size_mb']}MB"
-                }
-                
-                if "aborted" in status or i > 0:
-                    results.append(run_data)
-                
-            raw_results.append({"iteration": i, "data": groups, "raw_out": out_lines, "raw_err": err_lines})
-            
-            if "aborted" in status:
-                print("Test abort edildi, bu modelin diğer tekrarları atlanıyor.")
-                thermal_guard.wait_cooldown(config, reader)
-                aborted = True
-                break
-                
+        raw_results.append({"data": groups, "raw_out": out_lines, "raw_err": err_lines, "status": status})
+        
+        if "aborted" in status:
+            print("Test abort edildi, bu model ve sonraki daha büyük modeller atlanıyor.")
+            aborted_model = item
             thermal_guard.wait_cooldown(config, reader)
+            continue
             
-        if aborted:
-            print(f"Uyarı: {item['model']} abort edildiği için sonraki daha büyük modellere geçilmeyecek.")
-            break
-
-    summary_path = os.path.join(RESULTS_DIR, "SUMMARY.md")
+    import tempfile
+    
+    if args.dry_run:
+        summary_path = os.path.join(tempfile.gettempdir(), f"dry_run_SUMMARY_{timestamp}.md")
+        raw_path = os.path.join(tempfile.gettempdir(), f"dry_run_{timestamp}.json")
+    else:
+        summary_path = os.path.join(RESULTS_DIR, "SUMMARY.md")
+        raw_path = os.path.join(raw_dir, f"run_{timestamp}.json")
+        
     write_markdown_table(results, summary_path)
     
-    raw_path = os.path.join(raw_dir, f"run_{timestamp}.json")
     with open(raw_path, "w", encoding="utf-8") as f:
         json.dump({"sysinfo": sysinfo, "results": raw_results}, f, indent=2, ensure_ascii=False)
         

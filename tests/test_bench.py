@@ -67,15 +67,42 @@ def test_parse_llama_bench_output(tmp_path):
 def test_write_markdown_table(tmp_path):
     data = [{
         "model": "M1", "quant": "Q4", "n_threads": 4, "n_depth": 512,
-        "pp_tok_s": "10", "tg_tok_s": "15", "ram": "4MB", "temp": "50", "status": "ok", "iteration": 0,
+        "pp_tok_s": "10", "tg_tok_s": "15", "ram": "4MB", "temp": "50", "status": "ok",
+        "stddev_ts": 1.0
+    },
+    {
+        "model": "M2", "quant": "Q4", "n_threads": 4, "n_depth": 512,
+        "pp_tok_s": "10", "tg_tok_s": "99", "ram": "4MB", "temp": "50", "status": "DRY-RUN",
         "stddev_ts": 1.0
     }]
     p = tmp_path / "SUMMARY.md"
     run.write_markdown_table(data, str(p))
     content = p.read_text(encoding="utf-8")
-    assert "| M1 | Q4 | 4 | 512 | 10 | 15 | 4MB | 50 | ok | 0 |" in content
+    assert "| M1 | Q4 | 4 | 512 | 10 | 15 | 4MB | 50 | ok |" in content
+    assert "| M2 | Q4 | 4 | 512 | 10 | 99 | 4MB | 50 | DRY-RUN |" in content
     assert "Model boyutu (dosya)" in content
     assert "En yüksek tg tok/s değeri: **15**" in content
+    assert "**99**" not in content # DRY-RUN should be excluded from best param
+
+def test_dry_run_does_not_overwrite_summary(tmp_path):
+    import subprocess
+    import shutil
+    
+    # We will invoke run.py directly with --dry-run
+    results_dir = os.path.join(os.path.dirname(__file__), "..", "results")
+    os.makedirs(results_dir, exist_ok=True)
+    summary_path = os.path.join(results_dir, "SUMMARY.md")
+    
+    # Write a fake summary
+    with open(summary_path, "w", encoding="utf-8") as f:
+        f.write("OLD SUMMARY")
+        
+    cmd = [sys.executable, os.path.join(os.path.dirname(__file__), "..", "bench", "run.py"), "--dry-run", "--all"]
+    subprocess.run(cmd, check=True)
+    
+    # Ensure it hasn't changed
+    with open(summary_path, "r", encoding="utf-8") as f:
+        assert f.read() == "OLD SUMMARY"
 
 import platform
 
