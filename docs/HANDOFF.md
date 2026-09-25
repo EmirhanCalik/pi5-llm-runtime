@@ -55,4 +55,10 @@ Antigravity ile geliştirme bittiğinde bu listeyi doldur ve Claude'a devret. Cl
 
 ## Sonuç
 
-Claude doğrulama sonucunu buraya yazar: geçenler, düzeltilenler, Emirhan'ın kararı gereken maddeler.
+Claude bağımsız incelemesi (2026-09-25, Pi'siz kod aşaması):
+
+- **Geçenler:** repo yalnızca GitHub remote'una bağlı, geçmişte sır yok (regex taraması), commit geçmişi gerçek, CI yeşil, thermal_guard fail-closed + süreç grubu kill + timeout, build.sh pin (40 hex), servis izleyiciye BindsTo ile bağlı, API anahtarı env dosyasında, llama-bench komutları sabit sürümde doğrulandı.
+- **İnceleme sırasında düzeltilenler:** quality.py kırık import ve mock, llama-bench `-c`, JSON şeması, CANDIDATES.md geçersiz bayraklar, dry-run sahte rakamı SUMMARY'ye yazması, tüm matrisin tek çağrıda koşması, test'in gerçek results/ klasörünü ezmesi, servis izleyicisinin kurulmaması.
+- **Henüz doğrulanmadı (Pi gerekir):** build.sh, run.py gerçek ölçüm, quality.py çıktı ayrıştırma, setup_service.sh (ldd, izinler, BindsTo), thermal_watch.sh gerçek vcgencmd ile, tune/ scriptleri. Hiçbir tok/s değeri yok.
+- **Emirhan'ın kararı gereken:** repoyu public yapma (öneri: Pi ölçümü sonrası), heretic'li modelin eklenmesi, resmi 27 W adaptör alımı, LAN servisinin otomatik başlatılması (ısı testi sonrası).
+
