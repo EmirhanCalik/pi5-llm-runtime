@@ -20,21 +20,17 @@ def main():
     with open(args.yaml_path, "r", encoding="utf-8") as f:
         data = yaml.safe_load(f)
         
-    models_to_download = []
-    for m in data.get("models", []):
-        if m.get("skip"):
-            continue
-        if args.name and m["name"] != args.name:
-            continue
-        models_to_download.append(m)
-            
-    if not models_to_download and not args.all and not args.name:
-        # Default behavior if neither --name nor --all is specified: download smallest
-        valid = [m for m in data.get("models", []) if not m.get("skip")]
-        valid.sort(key=lambda x: x.get("size_mb", 0))
-        if valid:
-            models_to_download = [valid[0]]
-            
+    valid = [m for m in data.get("models", []) if not m.get("skip")]
+    valid.sort(key=lambda x: x.get("size_mb", 0))
+
+    if args.name:
+        models_to_download = [m for m in valid if m["name"] == args.name]
+    elif args.all:
+        models_to_download = valid
+    else:
+        # Varsayılan: yalnızca en küçük model (test merdiveni: büyük modeller ancak --all/--name ile)
+        models_to_download = valid[:1]
+
     if not models_to_download:
         print("İndirilecek uygun model bulunamadı.")
         sys.exit(1)

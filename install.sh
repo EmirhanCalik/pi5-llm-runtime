@@ -41,12 +41,12 @@ echo "=== Pi 5 LLM Runtime Kurulumu ==="
 
 echo "1. Sistem paketleri güncelleniyor..."
 if [ "$DRY_RUN" -eq 1 ]; then
-    run_cmd "sudo apt update && sudo apt install -y git cmake build-essential python3 python3-pip wget"
+    run_cmd "sudo apt update && sudo apt install -y git cmake build-essential python3 python3-pip python3-yaml libssl-dev wget"
 else
     # sudo gerektirdiği için sadece Pi'de anlamlı. Hata vermemesi için:
     if command -v apt >/dev/null 2>&1; then
         run_cmd sudo apt update
-        run_cmd sudo apt install -y git cmake build-essential python3 python3-pip wget
+        run_cmd sudo apt install -y git cmake build-essential python3 python3-pip python3-yaml libssl-dev wget
     else
         echo "Uyarı: 'apt' bulunamadı, paket kurulumu atlanıyor (x86 ortamı olabilir)."
     fi

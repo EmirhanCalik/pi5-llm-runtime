@@ -12,10 +12,13 @@ Pi 5, Raspberry Pi OS Lite (64-bit), resmi 27W adaptör ve Active Cooler ile aç
 
 ## Adım 1: Repoyu İndirme ve Derleme (Build)
 ```bash
+sudo apt install -y git cmake build-essential python3 python3-yaml libssl-dev wget
 git clone https://github.com/EmirhanCalik/pi5-llm-runtime.git
 cd pi5-llm-runtime
 ./runtime/build.sh --yes
 ./scripts/sysinfo.sh
+# En küçük modeli indir (varsayılan; büyükler yalnızca --name/--all ile)
+python3 scripts/download_model.py bench/models.yaml models
 ```
 
 ## Adım 2: TinyLlama Tek Ölçüm (Güvenlik Testi)

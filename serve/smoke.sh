@@ -53,7 +53,11 @@ else
 fi
 
 echo "Modeller endpoint kontrolü (/v1/models)..."
-if curl -s http://127.0.0.1:8080/v1/models | grep -q "object"; then
+AUTH=()
+if [ -n "${LLAMA_API_KEY:-}" ]; then
+    AUTH=(-H "Authorization: Bearer $LLAMA_API_KEY")
+fi
+if curl -s "${AUTH[@]}" http://127.0.0.1:8080/v1/models | grep -q "object"; then
     echo "✅ /v1/models endpoint geçerli yanıt veriyor."
 else
     echo "❌ /v1/models endpoint beklenen JSON formatını vermedi."

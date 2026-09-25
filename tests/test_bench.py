@@ -175,3 +175,17 @@ def test_process_group_timeout(tmp_path):
     assert status == "aborted_timeout"
 
 
+
+
+def test_download_model_default_is_smallest_only():
+    import subprocess
+
+    root = os.path.join(os.path.dirname(__file__), "..")
+    out = subprocess.run(
+        [sys.executable, os.path.join(root, "scripts", "download_model.py"),
+         os.path.join(root, "bench", "models.yaml"), "models", "--dry-run"],
+        capture_output=True, text=True, check=True, encoding="utf-8",
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+    ).stdout
+    assert out.count("Model seçildi") == 1
+    assert "TinyLlama" in out
