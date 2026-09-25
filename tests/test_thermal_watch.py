@@ -2,6 +2,10 @@ import os
 import subprocess
 import time
 import pytest
+import platform
+
+if platform.system() == "Windows":
+    pytest.skip("Bash scripts testing not supported on Windows", allow_module_level=True)
 
 def test_thermal_watch_temp_abort(tmp_path):
     watch_sh = os.path.join(os.path.dirname(__file__), "..", "serve", "thermal_watch.sh")
