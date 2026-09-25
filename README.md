@@ -47,7 +47,14 @@ pi5-llm-runtime/
 ./install.sh --yes
 ```
 
-Kurulum tamamlandıktan sonra servis otomatik başlamaz. Sağlık testinden sonra manuel olarak başlatın:
+Kurulum tamamlandıktan sonra servis otomatik başlamaz (yalnızca yerel erişim - 127.0.0.1 - varsayılan olarak ayarlıdır). LAN üzerinden bağlantı kurmak ve güvenli ağ modunu aktifleştirmek için:
+
+```bash
+./serve/setup_service.sh install /path/to/model.gguf --lan
+```
+
+Pi 5'inize telefondan veya ağınızdaki diğer cihazlardan nasıl bağlanacağınızı öğrenmek için [LAN Erişim Rehberi](docs/LAN-SERVE.md)'ni okuyunuz.
+Otomatik başlatma (`systemctl enable`) ısı testi sonrasına kadar desteklenmez. Sağlık testinden sonra manuel olarak başlatın:
 
 ```bash
 sudo systemctl start llama-server.service
