@@ -23,7 +23,7 @@ models:
   size_mb: 11086
   sha256: c27536640e410032865dc68781d80a08b98f8db5e93575919af8ccc0568aeb4f
   skip: false
-- name: Qwen3-30B-A3B
+- name: Qwen3-Coder-30B-A3B
   url: https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/resolve/main/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf
   quant: Q4_K_M
   size_mb: 17697
