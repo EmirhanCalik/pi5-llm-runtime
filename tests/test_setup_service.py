@@ -1,6 +1,7 @@
-import subprocess
 import os
+import subprocess
 import sys
+
 import pytest
 
 def test_setup_service_lan_dry_run():
@@ -12,8 +13,8 @@ def test_setup_service_lan_dry_run():
     
     # a) LAN mode on
     result = subprocess.run(
-        ["bash", script_path, "install", model_path, "--lan", "--dry-run"],
-        capture_output=True, text=True
+        ["bash", script_path, "install", model_path, "--lan", "--start", "--dry-run"],
+        capture_output=True, text=True, check=False
     )
     
     assert result.returncode == 0, f"Script failed with output: {result.stderr}"
@@ -41,7 +42,7 @@ def test_setup_service_local_dry_run():
     # b) LAN mode OFF (yerel mod)
     result = subprocess.run(
         ["bash", script_path, "install", model_path, "--dry-run"],
-        capture_output=True, text=True
+        capture_output=True, text=True, check=False
     )
     
     assert result.returncode == 0
