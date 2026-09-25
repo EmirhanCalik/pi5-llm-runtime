@@ -9,6 +9,7 @@ build/
 
 # Raw benchmark results (summary is tracked, raw is not)
 results/raw/*.json
+scratch/
 
 # Environment and secrets
 .env
