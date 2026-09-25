@@ -168,7 +168,7 @@ def _kill_process_group(process, timeout=5):
         os.killpg(pgid, signal.SIGKILL)
         process.wait()
 
-def run_with_watchdog(cmd, config, reader, merge_stderr=True):
+def run_with_watchdog(cmd, config, reader, merge_stderr=True, timeout_sec=None):
     wd = config["watchdog"]
     
     if reader.dry_run:
@@ -196,8 +196,16 @@ def run_with_watchdog(cmd, config, reader, merge_stderr=True):
     max_temp_seen = 0.0
     status = "ok"
     
+    start_time = time.time()
+    
     try:
         while process.poll() is None:
+            if timeout_sec and (time.time() - start_time) > timeout_sec:
+                print(f"!!! WATCHDOG TETİKLENDİ: ZAMAN AŞIMI ({timeout_sec}s) !!!")
+                _kill_process_group(process)
+                status = "aborted_timeout"
+                break
+                
             t = reader.read_temp()
             if t is not None:
                 max_temp_seen = max(max_temp_seen, t)

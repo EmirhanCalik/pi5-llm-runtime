@@ -121,4 +121,31 @@ def test_process_group_kill():
     except (ProcessLookupError, PermissionError, OSError):
         pass  # Beklenen: grup öldü
 
+def test_process_group_timeout(tmp_path):
+    import os
+    if not hasattr(os, "killpg"):
+        pytest.skip("os.killpg yok")
+        
+    class MockReader:
+        def __init__(self, temp, throttled):
+            self.temp = temp
+            self.throttled = throttled
+            self.dry_run = False
+        def read_temp(self): return self.temp
+        def read_throttled(self): return "0x0" if self.throttled == 0 else "0x4"
+        def measure_temp_raw(self): return f"temp={self.temp}'C"
+        def get_throttled_raw(self): return "throttled=0x0"
+        
+    reader = MockReader(temp=45.0, throttled=0)
+    config = run.thermal_guard.load_config()
+    config["watchdog"]["poll_interval_sec"] = 0.5
+    
+    script_path = tmp_path / "long_sleep.sh"
+    script_path.write_text("#!/bin/bash\nsleep 10\n", encoding="utf-8")
+    script_path.chmod(0o755)
+    
+    status, _out, _err, _mtemp, _past = run.thermal_guard.run_with_watchdog(["bash", str(script_path)], config, reader, merge_stderr=False, timeout_sec=1)
+    
+    assert status == "aborted_timeout"
+
 
