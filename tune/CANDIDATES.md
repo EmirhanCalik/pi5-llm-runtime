@@ -60,7 +60,7 @@ Aşağıdaki donanımsal müdahaleler, kartın sağlığını tehlikeye atma ris
 
 ### 8. Speculative Decoding (Taslak Model)
 * **Hipotez**: Çok küçük bir "taslak (draft)" modeli (ör. 0.5B) tokenleri önden tahmin edip büyük hedeflenen modelin bunları topluca onaylamasıyla üretim hızında (n_gen) büyük artış sağlanabilir.
-* **Nasıl Ölçülür**: `llama-cli -m hedeflenen.gguf -md taslak.gguf -n 128 ...` (sabitlediğimiz 0.5.0 sürümünde `-md` / `--model-draft` olarak çalışır).
+* **Nasıl Ölçülür**: `llama-completion -m hedeflenen.gguf -md taslak.gguf (bayrak Pi'de `--help` ile doğrulanacak) -n 128 ...` (sabitlediğimiz 0.5.0 sürümünde `-md` / `--model-draft` olarak çalışır).
 * **Geri Alma**: `-md` parametresi kaldırılır.
 * **Doğrulama**: `common/arg.cpp:4237` -> `{"--spec-draft-model", "-md", "--model-draft"}`
 * **Risk**: VRAM/RAM darboğazı (2 model aynı anda bellekte).

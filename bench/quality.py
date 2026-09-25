@@ -43,10 +43,10 @@ def run_fixed_tasks(model, quant, config, reader):
         model_path = os.path.join(os.path.dirname(__file__), "..", "models", f"{model}.gguf")
         
         if reader.dry_run:
-            cmd = ["echo", f"llama-cli mock {model} {task_name}"]
+            cmd = ["echo", f"llama-completion mock {model} {task_name}"]
         else:
-            llama_cli = os.path.join(os.path.dirname(__file__), "..", "runtime", "build-native", "bin", "llama-cli")
-            cmd = [llama_cli, "-m", model_path, "-f", task_file, "-n", "128", "-no-cnv"]
+            llama_completion = os.path.join(os.path.dirname(__file__), "..", "runtime", "build-native", "bin", "llama-completion")
+            cmd = [llama_completion, "-m", model_path, "-f", task_file, "-n", "128", "-no-cnv"]
             
         status, out_lines, _err_lines, max_temp, past_issue = thermal_guard.run_with_watchdog(cmd, config, reader, timeout_sec=120)
         if past_issue:

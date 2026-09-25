@@ -22,3 +22,10 @@ def test_quality_dry_run(tmp_path):
     assert raw_dir.exists()
     json_files = list(raw_dir.glob("quality_*.json"))
     assert len(json_files) > 0
+
+
+def test_quality_uses_llama_completion_not_cli():
+    # Sabit sürümde -no-cnv yalnızca llama-completion'da geçerli (llama-cli'de yok)
+    src = open(os.path.join(os.path.dirname(__file__), "..", "bench", "quality.py"), encoding="utf-8").read()
+    assert "llama-completion" in src
+    assert '"llama-cli"' not in src
