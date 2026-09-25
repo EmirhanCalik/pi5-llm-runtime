@@ -3,47 +3,47 @@ import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'bench')))
 import run
-import watchdog
+import thermal_guard
 
 
 def test_parse_throttled():
     # 0x0
-    info = watchdog.parse_throttled("0x0")
+    info = thermal_guard.parse_throttled("0x0")
     assert not info["current_issue"]
     assert not info["past_issue"]
 
     # 0x50000 -> 0x10000 | 0x40000 (past issues)
-    info = watchdog.parse_throttled("0x50000")
+    info = thermal_guard.parse_throttled("0x50000")
     assert not info["current_issue"]
     assert info["past_issue"]
 
     # 0x50004 -> past + current throttle (0x4)
-    info = watchdog.parse_throttled("0x50004")
+    info = thermal_guard.parse_throttled("0x50004")
     assert info["current_issue"]
     assert info["past_issue"]
     
-    info = watchdog.parse_throttled(None)
+    info = thermal_guard.parse_throttled(None)
     assert info["current_issue"] # abort if unreadable
 
-def test_watchdog_decision():
+def test_thermal_guard_decision():
     config = {"watchdog": {"max_temp_c": 80.0, "poll_interval_sec": 2, "max_temp_duration_sec": 10, "hard_max_temp_c": 85.0}}
     
     # OK
-    dec, sec = watchdog.watchdog_decision(75.0, {"current_issue": False, "raw": "0x0"}, 0, config)
+    dec, sec = thermal_guard.thermal_guard_decision(75.0, {"current_issue": False, "raw": "0x0"}, 0, config)
     assert dec == "ok"
     assert sec == 0
     
     # Hard temp
-    dec, sec = watchdog.watchdog_decision(86.0, {"current_issue": False, "raw": "0x0"}, 0, config)
+    dec, sec = thermal_guard.thermal_guard_decision(86.0, {"current_issue": False, "raw": "0x0"}, 0, config)
     assert dec == "abort_hard_temp"
     
     # Soft temp duration
-    dec, sec = watchdog.watchdog_decision(82.0, {"current_issue": False, "raw": "0x0"}, 8, config)
+    dec, sec = thermal_guard.thermal_guard_decision(82.0, {"current_issue": False, "raw": "0x0"}, 8, config)
     assert dec == "abort_temp"
     assert sec == 10
     
     # Throttle
-    dec, sec = watchdog.watchdog_decision(75.0, {"current_issue": True, "raw": "0x4"}, 0, config)
+    dec, sec = thermal_guard.thermal_guard_decision(75.0, {"current_issue": True, "raw": "0x4"}, 0, config)
     assert dec == "abort_throttled"
 
 def test_parse_llama_bench_output(tmp_path):

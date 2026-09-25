@@ -101,7 +101,7 @@ def check_initial_health(reader):
         
     return False # Clean health
 
-def watchdog_decision(temp, th_info, temp_high_sec, config):
+def thermal_guard_decision(temp, th_info, temp_high_sec, config):
     wd = config["watchdog"]
     
     if temp is None or th_info["raw"] is None:
@@ -199,7 +199,7 @@ def run_with_watchdog(cmd, config, reader):
             th_str = reader.read_throttled()
             th_info = parse_throttled(th_str)
             
-            decision, temp_high_sec = watchdog_decision(t, th_info, temp_high_sec, config)
+            decision, temp_high_sec = thermal_guard_decision(t, th_info, temp_high_sec, config)
             if decision != "ok":
                 print(f"!!! WATCHDOG TETİKLENDİ: {decision} (Sıcaklık: {t}°C, Throttled: {th_str}) !!!")
                 _kill_process_group(process)
@@ -218,7 +218,7 @@ def run_with_watchdog(cmd, config, reader):
     return status, out_thread.output, max_temp_seen, past_issue
 
 if __name__ == "__main__":
-    # Command line wrapper feature: python -m bench.watchdog --cmd "make -j 4"
+    # Command line wrapper feature: python -m bench.thermal_guard --cmd "make -j 4"
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--dry-run", action="store_true")

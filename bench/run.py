@@ -5,7 +5,7 @@ import os
 import sys
 from datetime import datetime
 
-import watchdog
+import thermal_guard
 import yaml
 
 RESULTS_DIR = os.path.join(os.path.dirname(__file__), "..", "results")
@@ -74,8 +74,8 @@ def main():
         print("Hata: Gerçek çalışma için --yes veya test için --dry-run belirtilmelidir.")
         sys.exit(1)
 
-    config = watchdog.load_config()
-    reader = watchdog.VcgencmdReader(args.dry_run)
+    config = thermal_guard.load_config()
+    reader = thermal_guard.VcgencmdReader(args.dry_run)
     
     if not os.path.exists(MODELS_YAML):
         print(f"Hata: {MODELS_YAML} bulunamadı.")
@@ -124,7 +124,7 @@ def main():
     timestamp = datetime.now(tz=timezone.utc).strftime("%Y%m%d_%H%M%S")
     
     for item in matrix:
-        watchdog.wait_cooldown(config, reader)
+        thermal_guard.wait_cooldown(config, reader)
         
         aborted = False
         for i in range(5):
@@ -139,7 +139,7 @@ def main():
                 llama_bench = os.path.join(os.path.dirname(__file__), "..", "runtime", "build-native", "bin", "llama-bench")
                 cmd = [llama_bench, "-m", model_path, "-t", str(item['thread']), "-c", str(item['context']), "-p", "512", "-n", "128", "-o", "json"]
             
-            status, out_lines, max_temp, past_issue = watchdog.run_with_watchdog(cmd, config, reader)
+            status, out_lines, max_temp, past_issue = thermal_guard.run_with_watchdog(cmd, config, reader)
             
             if past_issue:
                 status += " (past_throttle)"
@@ -162,7 +162,7 @@ def main():
                 print("Test abort edildi, bu modelin diğer tekrarları atlanıyor.")
                 results.append(run_data)
                 raw_results.append({"iteration": i, "data": run_data, "raw_out": out_lines})
-                watchdog.wait_cooldown(config, reader)
+                thermal_guard.wait_cooldown(config, reader)
                 aborted = True
                 break
             
@@ -170,7 +170,7 @@ def main():
                 results.append(run_data)
                 raw_results.append({"iteration": i, "data": run_data, "raw_out": out_lines})
             
-            watchdog.wait_cooldown(config, reader)
+            thermal_guard.wait_cooldown(config, reader)
             
         if aborted:
             print(f"Uyarı: {item['model']} abort edildiği için sonraki daha büyük modellere geçilmeyecek.")
