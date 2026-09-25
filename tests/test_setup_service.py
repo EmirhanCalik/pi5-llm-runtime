@@ -4,6 +4,7 @@ import sys
 
 import pytest
 
+
 def test_setup_service_lan_dry_run():
     if sys.platform == "win32":
         pytest.skip("Bash script cannot be executed directly on Windows")
