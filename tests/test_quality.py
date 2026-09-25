@@ -26,6 +26,8 @@ def test_quality_dry_run(tmp_path):
 
 def test_quality_uses_llama_completion_not_cli():
     # Sabit sürümde -no-cnv yalnızca llama-completion'da geçerli (llama-cli'de yok)
-    src = open(os.path.join(os.path.dirname(__file__), "..", "bench", "quality.py"), encoding="utf-8").read()
+    path = os.path.join(os.path.dirname(__file__), "..", "bench", "quality.py")
+    with open(path, encoding="utf-8") as f:
+        src = f.read()
     assert "llama-completion" in src
     assert '"llama-cli"' not in src
