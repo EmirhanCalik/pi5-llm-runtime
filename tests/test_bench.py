@@ -88,7 +88,7 @@ def test_dry_run_does_not_overwrite_summary(tmp_path):
     import subprocess
     
     # We will invoke run.py directly with --dry-run
-    results_dir = os.path.join(os.path.dirname(__file__), "..", "results")
+    results_dir = str(tmp_path / "results")
     os.makedirs(results_dir, exist_ok=True)
     summary_path = os.path.join(results_dir, "SUMMARY.md")
     
@@ -97,7 +97,7 @@ def test_dry_run_does_not_overwrite_summary(tmp_path):
         f.write("OLD SUMMARY")
         
     cmd = [sys.executable, os.path.join(os.path.dirname(__file__), "..", "bench", "run.py"), "--dry-run", "--all"]
-    subprocess.run(cmd, check=True)
+    subprocess.run(cmd, check=True, env={**os.environ, "PI5_RESULTS_DIR": results_dir})
     
     # Ensure it hasn't changed
     with open(summary_path, "r", encoding="utf-8") as f:

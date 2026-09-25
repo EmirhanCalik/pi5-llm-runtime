@@ -8,7 +8,7 @@ from datetime import datetime
 import thermal_guard
 import yaml
 
-RESULTS_DIR = os.path.join(os.path.dirname(__file__), "..", "results")
+RESULTS_DIR = os.environ.get("PI5_RESULTS_DIR") or os.path.join(os.path.dirname(__file__), "..", "results")
 MODELS_YAML = os.path.join(os.path.dirname(__file__), "models.yaml")
 
 def parse_llama_bench_output(stdout_lines):
