@@ -1,7 +1,8 @@
 import os
-import subprocess
-import pytest
 import platform
+import subprocess
+
+import pytest
 
 if platform.system() == "Windows":
     pytest.skip("Bash scripts testing not supported on Windows", allow_module_level=True)
