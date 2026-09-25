@@ -41,7 +41,20 @@ pi5-llm-runtime/
 
 ## Kurulum
 
-> Kurulum scripti henüz hazır değil (Faz 2, Görev 2.6). Hazır olduğunda burada tek komut ile kurulum talimatı yer alacaktır.
+```bash
+./install.sh --yes
+```
+
+Kurulum tamamlandıktan sonra servis otomatik başlamaz. Sağlık testinden sonra manuel olarak başlatın:
+
+```bash
+sudo systemctl start llama-server.service
+```
+
+Durumunu kontrol etmek için:
+```bash
+sudo systemctl status llama-server.service
+```
 
 Pi 5'i testlere hazırlamak ve kart güvenliği kuralları için: [Pi 5 Hazırlık ve Güvenlik Rehberi](docs/PI5-SETUP.md).
 ## Gizlilik notu (Router)

@@ -6,11 +6,12 @@ set -euo pipefail
 
 DRY_RUN=1
 YES=0
+START_SVC=0
 ACTION=""
 MODEL_PATH=""
 
 usage() {
-    echo "Kullanım: $0 {install|uninstall} [MODEL_PATH] [--yes] [--dry-run]"
+    echo "Kullanım: $0 {install|uninstall} [MODEL_PATH] [--yes] [--dry-run] [--start]"
     exit 1
 }
 
@@ -30,6 +31,7 @@ for arg in "$@"; do
     case $arg in
         --yes) YES=1; DRY_RUN=0 ;;
         --dry-run) DRY_RUN=1 ;;
+        --start) START_SVC=1 ;;
         *) usage ;;
     esac
 done
@@ -88,9 +90,14 @@ if [ "$ACTION" = "install" ]; then
     fi
     
     run_cmd sudo systemctl daemon-reload
-    run_cmd sudo systemctl enable "$SVC_FILE"
-    run_cmd sudo systemctl start "$SVC_FILE"
-    echo "Servis kuruldu ve başlatıldı."
+    
+    if [ "$START_SVC" -eq 1 ]; then
+        run_cmd sudo systemctl enable "$SVC_FILE"
+        run_cmd sudo systemctl start "$SVC_FILE"
+        echo "Servis kuruldu, etkinleştirildi ve başlatıldı."
+    else
+        echo "Servis kuruldu. Sağlık testinden sonra manuel olarak başlatın (systemctl start $SVC_FILE)."
+    fi
 else
     echo "Servis durduruluyor ve kaldırılıyor..."
     run_cmd sudo systemctl stop "$SVC_FILE" || true
