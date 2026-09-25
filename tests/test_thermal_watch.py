@@ -1,6 +1,5 @@
 import os
 import subprocess
-import time
 import pytest
 import platform
 
@@ -21,7 +20,7 @@ def test_thermal_watch_temp_abort(tmp_path):
     env["VCGENCMD_MOCK"] = str(mock_vcgencmd)
     
     # Run the script. It should exit 1 and echo abort_hard_temp
-    process = subprocess.run(["bash", watch_sh], env=env, capture_output=True, text=True)
+    process = subprocess.run(["bash", watch_sh], env=env, capture_output=True, text=True, check=False)
     assert process.returncode == 1
     assert "abort_hard_temp" in process.stdout
 
@@ -38,7 +37,7 @@ def test_thermal_watch_throttle_abort(tmp_path):
     env = os.environ.copy()
     env["VCGENCMD_MOCK"] = str(mock_vcgencmd)
     
-    process = subprocess.run(["bash", watch_sh], env=env, capture_output=True, text=True)
+    process = subprocess.run(["bash", watch_sh], env=env, capture_output=True, text=True, check=False)
     assert process.returncode == 1
     assert "abort_throttled" in process.stdout
 
@@ -53,6 +52,6 @@ def test_thermal_watch_sensor_error(tmp_path):
     env = os.environ.copy()
     env["VCGENCMD_MOCK"] = str(mock_vcgencmd)
     
-    process = subprocess.run(["bash", watch_sh], env=env, capture_output=True, text=True)
+    process = subprocess.run(["bash", watch_sh], env=env, capture_output=True, text=True, check=False)
     assert process.returncode == 1
     assert "sensor_error" in process.stdout
