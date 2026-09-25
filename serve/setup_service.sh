@@ -95,6 +95,15 @@ if [ "$ACTION" = "install" ]; then
         sudo chmod 755 /etc/pi5-llm
     fi
 
+    if [ ! -f "$DIR/../runtime/build-native/bin/llama-server" ]; then
+        if [ "$DRY_RUN" -eq 1 ]; then
+            echo "Uyari: runtime/build-native/bin/llama-server bulunamadi. Normalde once runtime/build.sh --yes calistirilmali."
+        else
+            echo "Hata: runtime/build-native/bin/llama-server bulunamadi. once runtime/build.sh --yes calistir."
+            exit 1
+        fi
+    fi
+
     if [ "$DRY_RUN" -eq 1 ]; then
         run_cmd "sudo mkdir -p /opt/pi5-llm-runtime/runtime/build-native/bin /opt/pi5-llm-runtime/serve /opt/pi5-llm-runtime/models"
         run_cmd "sudo cp -a $DIR/../runtime/build-native/bin/. /opt/pi5-llm-runtime/runtime/build-native/bin/ || true"
