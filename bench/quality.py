@@ -10,7 +10,7 @@ import thermal_guard
 import yaml
 
 
-def run_perplexity(model, quant, config, reader):
+def run_perplexity(model, quant, config, reader, chunks=None):
     print(f"\n--- Perplexity Testi: {model} ({quant}) ---")
     model_path = os.path.join(os.path.dirname(__file__), "..", "models", f"{model}.gguf")
     data_path = os.path.join(os.path.dirname(__file__), "data", "ppl_text.txt")
@@ -20,6 +20,8 @@ def run_perplexity(model, quant, config, reader):
     else:
         llama_ppl = os.path.join(os.path.dirname(__file__), "..", "runtime", "build-native", "bin", "llama-perplexity")
         cmd = [llama_ppl, "-m", model_path, "-f", data_path]
+        if chunks:
+            cmd += ["--chunks", str(chunks)]
         
     status, out_lines, _err_lines, max_temp, past_issue = thermal_guard.run_with_watchdog(cmd, config, reader, timeout_sec=600)
     if past_issue:
@@ -27,12 +29,15 @@ def run_perplexity(model, quant, config, reader):
         
     return status, out_lines, max_temp
 
-def run_fixed_tasks(model, quant, config, reader):
+def run_fixed_tasks(model, quant, config, reader, max_tasks=None):
     tasks_dir = os.path.join(os.path.dirname(__file__), "tasks")
     task_files = sorted(glob.glob(os.path.join(tasks_dir, "*.txt")))
     if not task_files:
         print(f"Hata: {tasks_dir} altında hiç .txt görev dosyası bulunamadı.")
         sys.exit(1)
+
+    if max_tasks:
+        task_files = task_files[:max_tasks]
 
     results = []
     
@@ -71,6 +76,10 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="Print commands without running")
     parser.add_argument("--yes", action="store_true", help="Actually run the benchmarks")
     parser.add_argument("--results-dir", type=str, default=os.path.join(os.path.dirname(__file__), "..", "results"), help="Sonuç dizini")
+    parser.add_argument("--only", type=str, help="Yalnızca bu modeli çalıştır")
+    parser.add_argument("--all", action="store_true", help="Tüm modeller (varsayılan: yalnızca en küçük)")
+    parser.add_argument("--max-tasks", type=int, help="En fazla bu kadar görev dosyası çalıştır")
+    parser.add_argument("--ppl-chunks", type=int, help="llama-perplexity --chunks N (kısa test için)")
     args = parser.parse_args()
 
     if not args.yes and not args.dry_run:
@@ -90,8 +99,19 @@ def main():
         
     models_to_test = []
     for m in models_data.get("models", []):
-        if not m.get("skip"):
-            models_to_test.append({"model": m["name"], "quant": m["quant"]})
+        if m.get("skip"):
+            continue
+        if args.only and m["name"] != args.only:
+            continue
+        models_to_test.append({"model": m["name"], "quant": m["quant"], "size_mb": m.get("size_mb", 0)})
+
+    models_to_test.sort(key=lambda x: x["size_mb"])
+    if not models_to_test:
+        print("Çalıştırılacak model bulunamadı.")
+        sys.exit(1)
+    if not args.all and not args.only:
+        print("Sadece en küçük model seçildi (Tümü için --all).")
+        models_to_test = models_to_test[:1]
 
     results_dir = args.results_dir
     raw_dir = os.path.join(results_dir, "raw")
@@ -104,7 +124,7 @@ def main():
         thermal_guard.wait_cooldown(config, reader)
         
         # Perplexity
-        ppl_status, ppl_out, ppl_temp = run_perplexity(item['model'], item['quant'], config, reader)
+        ppl_status, ppl_out, ppl_temp = run_perplexity(item['model'], item['quant'], config, reader, args.ppl_chunks)
         raw_data.append({
             "model": item['model'],
             "type": "perplexity",
@@ -120,7 +140,7 @@ def main():
         thermal_guard.wait_cooldown(config, reader)
         
         # Tasks
-        task_results = run_fixed_tasks(item['model'], item['quant'], config, reader)
+        task_results = run_fixed_tasks(item['model'], item['quant'], config, reader, args.max_tasks)
         for tr in task_results:
             raw_data.append({
                 "model": item['model'],

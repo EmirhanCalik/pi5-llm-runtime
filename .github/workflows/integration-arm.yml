@@ -1,0 +1,24 @@
+name: Integration ARM (QEMU, yalnizca derleme)
+
+# Elle tetiklenir, yavaştır. Yalnızca ARM derleme/bağlama sorunlarını yakalar; hızı ÖLÇMEZ.
+on:
+  workflow_dispatch:
+
+jobs:
+  arm-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - name: aarch64 konteynerde derle (GGML_NATIVE=ON)
+        run: |
+          COMMIT="$(tr -d '[:space:]' < runtime/LLAMA_CPP_COMMIT)"
+          docker run --rm --platform linux/arm64 ubuntu:24.04 bash -euxc "
+            apt-get update && apt-get install -y git cmake build-essential libssl-dev
+            git clone https://github.com/ggml-org/llama.cpp.git /src && cd /src && git checkout $COMMIT
+            cmake -B build -DGGML_NATIVE=ON -DCMAKE_BUILD_TYPE=Release
+            cmake --build build --config Release -j 2 --target llama-bench llama-server
+            ./build/bin/llama-bench --help | head -20
+            ldd ./build/bin/llama-server
+          "

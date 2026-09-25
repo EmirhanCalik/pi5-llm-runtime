@@ -1,0 +1,74 @@
+name: Integration (x86, gercek llama.cpp)
+
+# Elle tetiklenir. x86 sonuçları Pi sonucu DEĞİLDİR; hız rakamı yayınlanmaz.
+on:
+  workflow_dispatch:
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pin oku
+        id: pin
+        run: echo "commit=$(tr -d '[:space:]' < runtime/LLAMA_CPP_COMMIT)" >> "$GITHUB_OUTPUT"
+
+      - name: Bağımlılıklar
+        run: sudo apt-get update && sudo apt-get install -y cmake build-essential python3-yaml libssl-dev curl
+
+      - name: llama.cpp derleme önbelleği
+        id: cache-llama
+        uses: actions/cache@v4
+        with:
+          path: runtime/build-native/bin
+          key: llama-x86-${{ steps.pin.outputs.commit }}
+
+      - name: llama.cpp derle (sabit commit)
+        if: steps.cache-llama.outputs.cache-hit != 'true'
+        run: |
+          git clone https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/llama.cpp"
+          cd "$RUNNER_TEMP/llama.cpp"
+          git checkout "${{ steps.pin.outputs.commit }}"
+          cmake -B build -DGGML_NATIVE=OFF -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release -j 2 --target llama-bench llama-perplexity llama-completion llama-server
+          mkdir -p "$GITHUB_WORKSPACE/runtime/build-native/bin"
+          cp -a build/bin/. "$GITHUB_WORKSPACE/runtime/build-native/bin/"
+
+      - name: Model önbelleği
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: models-tinyllama-${{ hashFiles('bench/models.yaml') }}
+
+      - name: Model indir (yalnızca en küçük, SHA256 doğrulanır)
+        run: python3 scripts/download_model.py bench/models.yaml models
+
+      - name: Sahte vcgencmd (yalnızca CI, güvenlik koduna dokunulmaz)
+        run: |
+          mkdir -p "$RUNNER_TEMP/fakebin" "$RUNNER_TEMP/hotbin"
+          make_fake() {
+            printf '%s\n' '#!/usr/bin/env bash' \
+              'case "$1" in' \
+              "  measure_temp) echo \"temp=$2'C\" ;;" \
+              '  get_throttled) echo "throttled=0x0" ;;' \
+              '  version) echo "fake-vcgencmd (CI)" ;;' \
+              '  *) echo "" ;;' \
+              'esac' > "$1/vcgencmd"
+            chmod +x "$1/vcgencmd"
+          }
+          make_fake "$RUNNER_TEMP/fakebin" 45.0
+          make_fake "$RUNNER_TEMP/hotbin" 90.0
+          echo "$RUNNER_TEMP/fakebin" >> "$GITHUB_PATH"
+          echo "HOT_VCGENCMD_DIR=$RUNNER_TEMP/hotbin" >> "$GITHUB_ENV"
+
+      - name: Entegrasyon testleri
+        run: bash tests/integration/run_integration.sh
+
+      - name: Çıktıları yükle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-out
+          path: integration-out/
