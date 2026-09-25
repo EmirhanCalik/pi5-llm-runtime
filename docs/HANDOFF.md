@@ -6,12 +6,12 @@ Antigravity ile geliştirme bittiğinde bu listeyi doldur ve Claude'a devret. Cl
 
 - Tamamlanan fazlar / görevler: 
   - Faz 0: Tamamlandı. Repo altyapısı, lisans, README hazır.
-  - CI ve Testler: GitHub Actions (shellcheck, ruff, pytest) kuruldu ve %100 yeşil.
-  - Watchdog (bench/watchdog.py): **GERÇEK**. Fail-closed mantığıyla kodlandı, Pi'de donanım sensörü okunamazsa veya sıcaklık 85°C'yi geçerse anında abort eder. `vcgencmd`'nin mock hali sadece `--dry-run` ve pytest'lerde çalışır. Ancak gerçek Pi'de henüz test BİLİNMİYOR.
-  - Faz 1.1: `runtime/build.sh` **GERÇEK**. llama.cpp (v0.5.0) derler. Derleme watchdog ve ısı denetimi altındadır (-j 2). Pi'de denenmedi.
-  - Faz 1.3/1.4/1.5: `bench/run.py` ve `quality.py` **GERÇEK**. `models.yaml` dosyasını okuyup `llama-bench` matrisi çıkarır. JSON ve Markdown kaydeder. Modeller Hugging Face API'den (size ve sha256) doğrulandı. Pi'de çalıştırılmadı.
+  - CI ve Testler: GitHub Actions (shellcheck, ruff, pytest) kuruldu ve %100 yeşil. (Madde 1-4,9,11 çözüldü)
+  - Watchdog (bench/thermal_guard.py): **GERÇEK**. Fail-closed mantığıyla kodlandı, Pi'de donanım sensörü okunamazsa veya sıcaklık 85°C'yi geçerse anında abort eder. `os.killpg` kullanır. `vcgencmd`'nin mock hali sadece `--dry-run` ve pytest'lerde çalışır. Ancak gerçek Pi'de henüz test BİLİNMİYOR.
+  - Faz 1.1: `runtime/build.sh` **GERÇEK**. llama.cpp (v0.5.0, 40-char hash doğrulamasıyla) derler. Derleme watchdog ve ısı denetimi altındadır (-j 2). Pi'de denenmedi.
+  - Faz 1.3/1.4/1.5: `bench/run.py` ve `quality.py` **GERÇEK**. `models.yaml` dosyasını okuyup `llama-bench` matrisi çıkarır (`--only`, `--max-size-mb`, boyut sıralamalı). llama-bench `-o json` kullanır. Modeller Hugging Face API'den doğrulandı. Pi'de çalıştırılmadı.
   - Faz 2.1: `tune/governor.sh` ve `headless.sh` **GERÇEK**. Orjinal durumu kaydedip geri yükler. Pi'de denenmedi.
-  - Faz 2.3/2.4/2.6: `install.sh` **GERÇEK**, python ile model indirir ve SHA256 doğrular. Servis, `pi5llm` adlı güvenli kullanıcı ile oluşturulur. Pi'de uçtan uca denenmedi.
+  - Faz 2.3/2.4/2.6: `scripts/download_model.py` **GERÇEK**, python ile argparse kullanarak (`--name` ve `--all` destekli) model indirir ve SHA256 doğrular. Servis, `pi5llm` adlı güvenli kullanıcı ile oluşturulur (varsayılan olarak başlatılmaz, `--start` gerekir). Pi'de uçtan uca denenmedi.
   - Faz 2.5: `serve/router.py` **GERÇEK**. Yerel llama-server ve Anthropic API'ye istek atan kod eklendi. Testleri mock ile çalışıyor.
 - Tamamlanmayan veya bilinçli atlanan görevler ve nedeni: 
   - Faz 1.6 (İlk gerçek ölçüm), Faz 2.2 (Ayar ölçümü) ve Faz 3 (Kendi çekirdek) Pi 5 fiziksel cihazı gerektirdiği için bilinçli atlandı.
