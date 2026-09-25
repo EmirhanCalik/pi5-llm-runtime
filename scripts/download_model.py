@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-import hashlib
-import os
-import sys
-import urllib.request
-
-import yaml
-
-
 import argparse
 import hashlib
 import os
@@ -36,13 +28,12 @@ def main():
             continue
         models_to_download.append(m)
             
-    if not models_to_download:
-        if not args.all and not args.name:
-            # Default behavior if neither --name nor --all is specified: download smallest
-            valid = [m for m in data.get("models", []) if not m.get("skip")]
-            valid.sort(key=lambda x: x.get("size_mb", 0))
-            if valid:
-                models_to_download = [valid[0]]
+    if not models_to_download and not args.all and not args.name:
+        # Default behavior if neither --name nor --all is specified: download smallest
+        valid = [m for m in data.get("models", []) if not m.get("skip")]
+        valid.sort(key=lambda x: x.get("size_mb", 0))
+        if valid:
+            models_to_download = [valid[0]]
             
     if not models_to_download:
         print("İndirilecek uygun model bulunamadı.")
