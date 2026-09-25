@@ -8,15 +8,17 @@ import quality
 
 
 def test_quality_dry_run(tmp_path):
-    # Dummy argumanlar
-    sys.argv = ["quality.py", "--dry-run"]
+    res_dir = tmp_path / "results"
     
-    # Mevcut cwd'yi koru, gercek data yollarini degistirmiyoruz cunku
-    # sadece calisip kirilmadigini kontrol edecegiz.
+    sys.argv = ["quality.py", "--dry-run", "--results-dir", str(res_dir)]
     
-    # Exception vermeden main'in bitmesini bekliyoruz
-    # dry-run oldugu icin mock cikti kullanacak
     try:
         quality.main()
     except SystemExit as e:
         assert e.code == 0, f"quality.py exited with code {e.code}"
+        
+    # Dosyanin olustugunu dogrula
+    raw_dir = res_dir / "raw"
+    assert raw_dir.exists()
+    json_files = list(raw_dir.glob("quality_*.json"))
+    assert len(json_files) > 0
