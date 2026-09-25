@@ -48,34 +48,34 @@ def test_thermal_guard_decision():
 
 def test_parse_llama_bench_output(tmp_path):
     out = [
+        '[',
         '{',
-        '"n_prompt": 512,',
-        '"n_gen": 0,',
-        '"avg_ts": 10.0',
+        '"n_threads": 4, "n_depth": 512, "n_prompt": 512, "n_gen": 0, "avg_ts": 10.0, "stddev_ts": 0.5',
         '},',
         '{',
-        '"n_prompt": 0,',
-        '"n_gen": 128,',
-        '"avg_ts": 15.0',
-        '}'
+        '"n_threads": 4, "n_depth": 512, "n_prompt": 0, "n_gen": 128, "avg_ts": 15.0, "stddev_ts": 1.2',
+        '}',
+        ']'
     ]
-    # Make it a valid JSON array
-    out.insert(0, "[")
-    out.append("]")
-    pp, tg = run.parse_llama_bench_output(out)
-    assert pp == "10.00"
-    assert tg == "15.00"
+    groups = run.parse_llama_bench_output(out)
+    key = (4, 512)
+    assert key in groups
+    assert groups[key]["pp_tok_s"] == "10.00"
+    assert groups[key]["tg_tok_s"] == "15.00"
+    assert groups[key]["stddev_ts"] == 1.2
 
 def test_write_markdown_table(tmp_path):
     data = [{
-        "model": "M1", "quant": "Q4", "thread": 4, "context": 512,
-        "pp_tok_s": "10", "tg_tok_s": "15", "ram": "4MB", "temp": "50", "status": "ok"
+        "model": "M1", "quant": "Q4", "n_threads": 4, "n_depth": 512,
+        "pp_tok_s": "10", "tg_tok_s": "15", "ram": "4MB", "temp": "50", "status": "ok", "iteration": 0,
+        "stddev_ts": 1.0
     }]
     p = tmp_path / "SUMMARY.md"
     run.write_markdown_table(data, str(p))
     content = p.read_text(encoding="utf-8")
-    assert "| M1 | Q4 | 4 | 512 | 10 | 15 | 4MB | 50 | ok |" in content
+    assert "| M1 | Q4 | 4 | 512 | 10 | 15 | 4MB | 50 | ok | 0 |" in content
     assert "Model boyutu (dosya)" in content
+    assert "En yüksek tg tok/s değeri: **15**" in content
 
 import platform
 
