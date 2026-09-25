@@ -50,6 +50,15 @@ Her projenin lisansı upstream repo'dan okunarak doğrulanmıştır.
 
 ---
 
+## Alice's Adventures in Wonderland (by Lewis Carroll)
+
+- **Kaynak:** Project Gutenberg (https://www.gutenberg.org/ebooks/11)
+- **Lisans:** Public Domain (Türkiye ve ABD telif yasalarına göre kamu malı)
+- **Kullanım:** `bench/data/ppl_text.txt` olarak `llama-perplexity` testi için sabit bir sentetik metin yerine gerçek doğal dil verisi sağlamak amacıyla kullanılır.
+- **Doğrulama tarihi:** 2026-09-25
+
+---
+
 ## Genel kurallar
 
 - Yukarıdaki projelerden hiçbirinin kaynak kodu bu repoya dahil edilmez (fork yok).
