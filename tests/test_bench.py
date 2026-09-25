@@ -86,7 +86,6 @@ def test_write_markdown_table(tmp_path):
 
 def test_dry_run_does_not_overwrite_summary(tmp_path):
     import subprocess
-    import shutil
     
     # We will invoke run.py directly with --dry-run
     results_dir = os.path.join(os.path.dirname(__file__), "..", "results")

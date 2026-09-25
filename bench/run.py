@@ -167,7 +167,6 @@ def main():
     if not args.all and not args.only:
         print("Sadece en küçük model seçildi (Tümünü çalıştırmak için --all kullanın).")
         # Yalnızca en küçük modelin thread/ctx kombinasyonlarını tut
-        smallest_size = matrix[0]["size_mb"]
         smallest_name = matrix[0]["model"]
         matrix = [m for m in matrix if m["model"] == smallest_name]
 
