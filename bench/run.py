@@ -35,7 +35,6 @@ def parse_llama_bench_output(stdout_lines):
                 n_threads = item.get("n_threads", 0)
                 n_depth = item.get("n_depth", 0)
                 
-                tps = f"{avg_ts:.2f}"
                 
                 # Sadece pp ve tg okuyacağımız için, bir dictionary'de toplayalım
                 # Bu sefer her bir thread/depth kombinasyonu için pp ve tg değerlerini birleştireceğiz
@@ -210,9 +209,7 @@ def main():
                     "ram": f"{item['size_mb']}MB"
                 }
                 
-                if "aborted" in status:
-                    results.append(run_data)
-                elif i > 0: # İlk koşu ısınma, atla
+                if "aborted" in status or i > 0:
                     results.append(run_data)
                 
             raw_results.append({"iteration": i, "data": groups, "raw_out": out_lines, "raw_err": err_lines})
