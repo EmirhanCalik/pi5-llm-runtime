@@ -156,6 +156,18 @@ class NonBlockingReader(threading.Thread):
         for line in self.stream:
             self.output.append(line)
 
+def _kill_process_group(process, timeout=5):
+    """SIGTERM ile process grubunu öldür, timeout sonra SIGKILL."""
+    import signal
+    pgid = os.getpgid(process.pid)
+    os.killpg(pgid, signal.SIGTERM)
+    try:
+        process.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        print("İşlem SIGTERM ile kapanmadı, SIGKILL gönderiliyor...")
+        os.killpg(pgid, signal.SIGKILL)
+        process.wait()
+
 def run_with_watchdog(cmd, config, reader):
     wd = config["watchdog"]
     
@@ -167,7 +179,10 @@ def run_with_watchdog(cmd, config, reader):
     
     past_issue = check_initial_health(reader)
     
-    process = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    process = subprocess.Popen(
+        cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True, start_new_session=True
+    )
     out_thread = NonBlockingReader(process.stdout)
     out_thread.start()
     
@@ -175,36 +190,31 @@ def run_with_watchdog(cmd, config, reader):
     max_temp_seen = 0.0
     status = "ok"
     
-    while process.poll() is None:
-        t = reader.read_temp()
-        if t is not None:
-            max_temp_seen = max(max_temp_seen, t)
-            
-        th_str = reader.read_throttled()
-        th_info = parse_throttled(th_str)
-        
-        decision, temp_high_sec = watchdog_decision(t, th_info, temp_high_sec, config)
-        if decision != "ok":
-            print(f"!!! WATCHDOG TETİKLENDİ: {decision} (Sıcaklık: {t}°C, Throttled: {th_str}) !!!")
-            process.terminate()
-            
-            # Wait up to 5 seconds for termination
-            for _ in range(10):
-                if process.poll() is not None:
-                    break
-                time.sleep(0.5)
+    try:
+        while process.poll() is None:
+            t = reader.read_temp()
+            if t is not None:
+                max_temp_seen = max(max_temp_seen, t)
                 
-            if process.poll() is None:
-                print("İşlem terminate() ile kapanmadı, kill() gönderiliyor...")
-                process.kill()
-                process.wait()
-                
-            status = f"aborted_{decision}"
-            break
+            th_str = reader.read_throttled()
+            th_info = parse_throttled(th_str)
             
-        time.sleep(wd["poll_interval_sec"])
+            decision, temp_high_sec = watchdog_decision(t, th_info, temp_high_sec, config)
+            if decision != "ok":
+                print(f"!!! WATCHDOG TETİKLENDİ: {decision} (Sıcaklık: {t}°C, Throttled: {th_str}) !!!")
+                _kill_process_group(process)
+                status = f"aborted_{decision}"
+                break
+                
+            time.sleep(wd["poll_interval_sec"])
+    finally:
+        # Herhangi bir istisnada süreç grubunu öldür
+        if process.poll() is None:
+            print("İstisna yakalandı, süreç grubu öldürülüyor...")
+            _kill_process_group(process)
+            status = "aborted_exception"
     
-    out_thread.join()
+    out_thread.join(timeout=5)
     return status, out_thread.output, max_temp_seen, past_issue
 
 if __name__ == "__main__":

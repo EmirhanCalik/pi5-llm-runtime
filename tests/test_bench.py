@@ -66,3 +66,49 @@ def test_write_markdown_table(tmp_path):
     run.write_markdown_table(data, str(p))
     content = p.read_text()
     assert "| M1 | Q4 | 4 | 512 | 10 | 15 | 4GB | 50 | ok |" in content
+
+import platform
+
+import pytest
+
+
+@pytest.mark.skipif(platform.system() == "Windows", reason="os.killpg yok")
+def test_process_group_kill():
+    """Abort sonrası çocuk sürecin de öldüğünü doğrula."""
+    import signal
+    import subprocess
+
+    # Uzun süre uyuyan + çocuk süreç başlatan komut
+    script = (
+        "import subprocess, time, sys; "
+        "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(300)']); "
+        "time.sleep(300)"
+    )
+    process = subprocess.Popen(
+        [sys.executable, "-c", script],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True, start_new_session=True
+    )
+    import time
+    time.sleep(1)  # Çocuk sürecin başlamasını bekle
+
+    pgid = os.getpgid(process.pid)
+    assert process.poll() is None  # Hala çalışıyor
+
+    # SIGTERM gönder
+    os.killpg(pgid, signal.SIGTERM)
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        os.killpg(pgid, signal.SIGKILL)
+        process.wait()
+
+    assert process.poll() is not None
+
+    # Süreç grubu öldürüldü mü kontrol et
+    try:
+        os.killpg(pgid, 0)  # Sinyal 0 = varlık testi
+        pytest.fail("Süreç grubu hala yaşıyor")
+    except (ProcessLookupError, PermissionError):
+        pass  # Beklenen: grup öldü
+
