@@ -206,14 +206,20 @@ def main():
         
         if args.dry_run and "aborted" not in status:
             status = "DRY-RUN"
+            out_lines = [mock_json]  # run_with_watchdog dry-run'da komutu çalıştırmaz; ayrıştırıcı+JSON yazımı yine sınansın
             
         if past_issue:
             status += " (past_throttle)"
             
         groups = parse_llama_bench_output(out_lines)
         
-        # Eğer groups boşsa bile kaydı tutalım
+        # Eğer groups boşsa bile kaydı tutalım (sessiz geçme: hata olarak işaretle)
         if not groups:
+            if "aborted" not in status and not args.dry_run:
+                status = "parse_error (llama-bench çıktısı okunamadı)"
+                print("HATA: llama-bench çıktısı ayrıştırılamadı. stderr son satırlar:")
+                for line in err_lines[-15:]:
+                    print("  " + line.rstrip())
             results.append({
                 "model": item['model'],
                 "quant": item['quant'],
@@ -242,7 +248,12 @@ def main():
             }
             results.append(run_data)
             
-        raw_results.append({"data": groups, "raw_out": out_lines, "raw_err": err_lines, "status": status})
+        raw_results.append({
+            "data": {f"t{nth}_d{ndep}": vals for (nth, ndep), vals in groups.items()},
+            "raw_out": out_lines,
+            "raw_err": err_lines,
+            "status": status,
+        })
         
         if "aborted" in status:
             print("Test abort edildi, bu model ve sonraki daha büyük modeller atlanıyor.")
