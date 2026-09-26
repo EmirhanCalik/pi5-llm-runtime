@@ -93,6 +93,50 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json
 code=$(curl -s -o "$OUT/chat.json" -w '%{http_code}' -H 'Content-Type: application/json' -H "Authorization: Bearer $LLAMA_API_KEY" -d "$BODY" http://127.0.0.1:8080/v1/chat/completions)
 [ "$code" = "200" ] || fail "anahtarlı chat 200 olmalıydı, $code"
 bash "$ROOT/serve/smoke.sh" --yes
+
+echo "--- (c.2) Web UI kontrolü ---"
+# UI var mı? (llama.cpp yerleşik HTML arayüzü)
+ui_code=$(curl -s -o "$OUT/ui_body.html" -w '%{http_code}' -H "Authorization: Bearer $LLAMA_API_KEY" http://127.0.0.1:8080/)
+echo "UI yanıt kodu (anahtarlı): $ui_code" > "$OUT/ui.txt"
+if grep -qi "<html" "$OUT/ui_body.html" 2>/dev/null; then
+    echo "UI DURUMU: VAR (HTML içerik döndü)" >> "$OUT/ui.txt"
+else
+    echo "UI DURUMU: YOK veya HTML değil" >> "$OUT/ui.txt"
+    echo "Gövde ilk 200 karakter:" >> "$OUT/ui.txt"
+    head -c 200 "$OUT/ui_body.html" >> "$OUT/ui.txt" 2>/dev/null || true
+    echo "" >> "$OUT/ui.txt"
+fi
+
+# Anahtarsız UI erişimi: API anahtarı olmadan / rotasına eriş
+ui_noauth_code=$(curl -s -o "$OUT/ui_noauth_body.html" -w '%{http_code}' http://127.0.0.1:8080/)
+echo "UI yanıt kodu (anahtarsız): $ui_noauth_code" >> "$OUT/ui.txt"
+if [ "$ui_noauth_code" = "200" ]; then
+    if grep -qi "<html" "$OUT/ui_noauth_body.html" 2>/dev/null; then
+        echo "ANAHTARSIZ UI: AÇIK (HTML döndü, 200). Telefondan girerken UI görünür, API çağrısı anahtar ister." >> "$OUT/ui.txt"
+    else
+        echo "ANAHTARSIZ UI: 200 ama HTML değil" >> "$OUT/ui.txt"
+    fi
+elif [ "$ui_noauth_code" = "401" ]; then
+    echo "ANAHTARSIZ UI: 401 — UI de anahtar istiyor, telefondan arayüze erişim için anahtar gerekecek." >> "$OUT/ui.txt"
+else
+    echo "ANAHTARSIZ UI: beklenmedik kod $ui_noauth_code" >> "$OUT/ui.txt"
+fi
+cat "$OUT/ui.txt"
+
+echo "--- (c.3) -md / --model-draft bayrak kontrolü ---"
+"$BIN/llama-server" --help 2>&1 | head -300 > "$OUT/help-server.txt" || true
+"$BIN/llama-completion" --help 2>&1 | head -300 > "$OUT/help-completion.txt" || true
+if grep -qE '\-md|--model-draft|--spec-draft-model' "$OUT/help-server.txt"; then
+    echo "llama-server: -md / --model-draft MEVCUT" | tee "$OUT/md-flag.txt"
+else
+    echo "llama-server: -md / --model-draft BULUNAMADI" | tee "$OUT/md-flag.txt"
+fi
+if grep -qE '\-md|--model-draft|--spec-draft-model' "$OUT/help-completion.txt"; then
+    echo "llama-completion: -md / --model-draft MEVCUT" | tee -a "$OUT/md-flag.txt"
+else
+    echo "llama-completion: -md / --model-draft BULUNAMADI" | tee -a "$OUT/md-flag.txt"
+fi
+
 kill "$SRV" 2>/dev/null || true
 wait "$SRV" 2>/dev/null || true
 trap - EXIT
