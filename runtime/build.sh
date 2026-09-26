@@ -74,14 +74,14 @@ echo "--- Baseline Build (GGML_NATIVE=OFF) ---"
 run_cmd mkdir -p build-baseline
 if [ "$DRY_RUN" -eq 0 ]; then pushd build-baseline > /dev/null || exit 1; else echo "[DRY-RUN] cd build-baseline"; fi
 run_cmd cmake .. -DGGML_NATIVE=OFF
-run_cmd python3 "$DIR/../bench/thermal_guard.py" --cmd cmake --build . --config Release -j 2
+run_cmd python3 "$DIR/../bench/thermal_guard.py" --cmd cmake --build . --config Release -j 2 --target llama-bench llama-perplexity llama-completion llama-server
 if [ "$DRY_RUN" -eq 0 ]; then popd > /dev/null || exit 1; else echo "[DRY-RUN] cd .."; fi
 
 echo "--- Native Build (GGML_NATIVE=ON) ---"
 run_cmd mkdir -p build-native
 if [ "$DRY_RUN" -eq 0 ]; then pushd build-native > /dev/null || exit 1; else echo "[DRY-RUN] cd build-native"; fi
 run_cmd cmake .. -DGGML_NATIVE=ON
-run_cmd python3 "$DIR/../bench/thermal_guard.py" --cmd cmake --build . --config Release -j 2
+run_cmd python3 "$DIR/../bench/thermal_guard.py" --cmd cmake --build . --config Release -j 2 --target llama-bench llama-perplexity llama-completion llama-server
 if [ "$DRY_RUN" -eq 0 ]; then popd > /dev/null || exit 1; else echo "[DRY-RUN] cd .."; fi
 
 if [ "$DRY_RUN" -eq 0 ]; then
@@ -90,4 +90,10 @@ else
     echo "[DRY-RUN] cd .."
 fi
 
-echo "Build işlemi tamamlandı."
+# Betikler (bench/run.py, serve/setup_service.sh) ikilileri runtime/build-<varyant>/bin altında arar.
+for variant in baseline native; do
+    run_cmd mkdir -p "$DIR/build-$variant/bin"
+    run_cmd cp -a "$REPO_DIR/build-$variant/bin/." "$DIR/build-$variant/bin/"
+done
+
+echo "Build işlemi tamamlandı. İkililer: $DIR/build-native/bin"

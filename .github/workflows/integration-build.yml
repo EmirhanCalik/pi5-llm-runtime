@@ -34,22 +34,6 @@ jobs:
       - name: build.sh --yes
         run: bash runtime/build.sh --yes
 
-      - name: İkili çıktı yolunu kopyala (build.sh -> beklenen konum)
-        run: |
-          # build.sh çıktıyı runtime/llama.cpp/build-{baseline,native}/bin/ altına koyar.
-          # Repo geri kalanı runtime/build-native/bin/ bekler. Kopyala.
-          for variant in native baseline; do
-            SRC="runtime/llama.cpp/build-$variant/bin"
-            DST="runtime/build-$variant/bin"
-            if [ -d "$SRC" ]; then
-              mkdir -p "$DST"
-              cp -a "$SRC"/. "$DST"/
-              echo "Kopyalandı: $SRC -> $DST"
-            else
-              echo "UYARI: $SRC bulunamadı"
-            fi
-          done
-
       - name: İkili (binary) varlık kontrolü
         run: |
           for b in llama-bench llama-server; do

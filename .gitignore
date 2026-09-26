@@ -38,3 +38,6 @@ Desktop.ini
 # Logs
 *.log
 tmp/
+runtime/llama.cpp/
+runtime/build-baseline/
+runtime/build-native/
