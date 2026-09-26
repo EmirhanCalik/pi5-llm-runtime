@@ -60,7 +60,7 @@ Aşağıdaki donanımsal müdahaleler, kartın sağlığını tehlikeye atma ris
 
 ### 8. Speculative Decoding (Taslak Model)
 * **Hipotez**: Çok küçük bir "taslak (draft)" modeli tokenleri önden tahmin edip büyük hedeflenen modelin bunları topluca onaylamasıyla üretim hızında büyük artış sağlanabilir.
-* **Not**: Sabitlediğimiz sürümde (7fe450e) `llama-server` ve `llama-completion` ikililerinde `-md` veya `--model-draft` bayrağı desteklenmemektedir (CI logları ile doğrulandı). Bu nedenle Pi 5 testlerinde kullanılamayacaktır.
+* **Not**: Sabitlediğimiz sürümde (7fe450e) `llama-server --help` çıktısında `--spec-draft-model, -md, --model-draft FNAME` var (x86 CI'da tam yardım çıktısıyla doğrulandı). `llama-completion`'da yok. Pi'de gerçek çalışma ve fayda ölçülmedi.
 
 ### 9. CPU Governor = Performance
 * **Hipotez**: CPU frekans ölçeklendirmesini "ondemand" yerine "performance" yapmak, ani token üretim isteklerinde işlemcinin uyanma/frekans artırma gecikmesini ortadan kaldırarak T/s'yi artırır.

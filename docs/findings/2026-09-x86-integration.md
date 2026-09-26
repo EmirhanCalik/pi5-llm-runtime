@@ -67,5 +67,5 @@ x86 hız rakamları bilerek yazılmadı (AGENTS.md kural 1). Pi 5'te hız ölç�
 - quality.py çıktı ayrıştırma (gerçek llama-perplexity ve llama-completion çıktısı ile)
 
 ### 5. Web UI ve Speculative Decoding (Ek Testler)
-- **Web UI (415 Hatası):** `llama-server` varsayılan arayüzü `curl` ile çağrıldığında `415 Unsupported Media Type` (Error: gzip is not supported by this browser) dönüyor. Arayüzün bu sürümde (7fe450e) doğrudan tarayıcı ile uyumlu çalışmadığı anlaşıldı. `LAN-SERVE.md` belgesine UI'ın desteklenmediği eklendi.
-- **Speculative Decoding (-md bayrağı):** Sabitlenen sürümde `llama-server` ve `llama-completion` yardım çıktılarında `-md`, `--model-draft` veya `--spec-draft-model` bayrakları **bulunamadı**. Bu nedenle taslak model ile hızlandırma testi Pi 5 ölçümlerinden çıkarıldı.
+- **Web UI:** İlk testte düz `curl` 415 (`gzip is not supported by this browser`) aldı. Bu, arayüzün çalışmadığı anlamına gelmiyordu: sunucu yalnızca gzip'li sunuyor. `curl --compressed` ile `/` HTML döndürdü (200), anahtarsız da açık. Pi'de ve gerçek telefon tarayıcısında doğrulanmadı.
+- **Speculative Decoding (-md bayrağı):** İlk testte yardım çıktısı `head -300` ile kesildiği için bayrak bulunamadı sanıldı (yanlış negatif). Tam çıktıda `llama-server` için `--spec-draft-model, -md, --model-draft FNAME` var, `llama-completion`'da yok. Pi'de gerçek çalışma ve fayda ölçülmedi.

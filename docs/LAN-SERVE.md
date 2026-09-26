@@ -46,7 +46,7 @@ Servis çalıştıktan sonra, yerel ağınıza bağlı herhangi bir tarayıcıda
 
 1. Tarayıcı adres çubuğuna şunu yazın:
    `http://<pi-ip>:8080` (Örnek: `http://192.168.1.100:8080`)
-2. Not: Llama.cpp'nin varsayılan web arayüzü bu sürümde kullanılamamaktadır (UI desteklenmiyor, 415 hatası). Bunun yerine doğrudan API kullanılmalıdır.
+2. Not: Yerleşik web arayüzü x86 CI'da doğrulandı: `/` HTML döndürüyor (gzip destekleyen istemciyle, `curl --compressed`). Arayüz sayfası API anahtarı olmadan da açılıyor, sohbet çağrıları anahtar istiyor. Pi'de ve gerçek telefon tarayıcısında doğrulanmadı.
 3. API ile korunmuş olduğu için işlem yapmadan önce anahtarı girmelisiniz:
    - Arayüzdeki **"API Key"** veya **"Authorization"** alanını bulun.
    - Kurulum sırasında ekranda gösterilen anahtarı (örneğin `Bearer <API_KEY>` veya sadece `<API_KEY>`) ilgili alana girin.
