@@ -17,7 +17,7 @@ Tek sayfalık referans. Her adımda Claude'a yapıştırılacak çıktı belirti
 
 ## 2. SD Kart / SSD Hazırlığı
 
-1. [Raspberry Pi Imager](https://www.raspberrypi.com/software/) ile yaz
+1. Raspberry Pi Imager ile yaz
 2. OS seç: **Raspberry Pi OS Lite (64-bit)** (masaüstüsüz, daha az RAM)
 3. Ayarlar (⚙️):
    - SSH etkinleştir (parola veya anahtar)

@@ -9,6 +9,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BIN="$ROOT/runtime/build-native/bin"
+export LD_LIBRARY_PATH="$BIN:${LD_LIBRARY_PATH:-}"
 OUT="${INTEGRATION_OUT:-$ROOT/integration-out}"
 MODEL_NAME="TinyLlama-1.1B"
 MODEL="$ROOT/models/$MODEL_NAME.gguf"
