@@ -1,0 +1,93 @@
+name: Integration Build (x86, build.sh)
+
+# Elle tetiklenir. x86 sonuçları Pi sonucu DEĞİLDİR.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pin oku
+        id: pin
+        run: echo "commit=$(tr -d '[:space:]' < runtime/LLAMA_CPP_COMMIT)" >> "$GITHUB_OUTPUT"
+
+      - name: Bağımlılıklar
+        run: sudo apt-get update && sudo apt-get install -y cmake build-essential python3-yaml libssl-dev curl
+
+      - name: Sahte vcgencmd (build.sh thermal_guard çağırıyor)
+        run: |
+          mkdir -p "$RUNNER_TEMP/fakebin"
+          printf '%s\n' '#!/usr/bin/env bash' \
+            'case "$1" in' \
+            "  measure_temp) echo \"temp=45.0'C\" ;;" \
+            '  get_throttled) echo "throttled=0x0" ;;' \
+            '  version) echo "fake-vcgencmd (CI)" ;;' \
+            '  *) echo "" ;;' \
+            'esac' > "$RUNNER_TEMP/fakebin/vcgencmd"
+          chmod +x "$RUNNER_TEMP/fakebin/vcgencmd"
+          echo "$RUNNER_TEMP/fakebin" >> "$GITHUB_PATH"
+
+      - name: build.sh --yes
+        run: bash runtime/build.sh --yes
+
+      - name: İkili çıktı yolunu kopyala (build.sh -> beklenen konum)
+        run: |
+          # build.sh çıktıyı runtime/llama.cpp/build-{baseline,native}/bin/ altına koyar.
+          # Repo geri kalanı runtime/build-native/bin/ bekler. Kopyala.
+          for variant in native baseline; do
+            SRC="runtime/llama.cpp/build-$variant/bin"
+            DST="runtime/build-$variant/bin"
+            if [ -d "$SRC" ]; then
+              mkdir -p "$DST"
+              cp -a "$SRC"/. "$DST"/
+              echo "Kopyalandı: $SRC -> $DST"
+            else
+              echo "UYARI: $SRC bulunamadı"
+            fi
+          done
+
+      - name: İkili (binary) varlık kontrolü
+        run: |
+          for b in llama-bench llama-server; do
+            if [ ! -f "runtime/build-native/bin/$b" ]; then
+              echo "HATA: runtime/build-native/bin/$b bulunamadı"
+              ls -la runtime/build-native/bin/ 2>/dev/null || echo "dizin yok"
+              ls -la runtime/llama.cpp/build-native/bin/ 2>/dev/null || echo "llama.cpp dizini de yok"
+              exit 1
+            fi
+          done
+          echo "Tüm beklenilen ikili dosyalar mevcut."
+          ls -la runtime/build-native/bin/
+
+      - name: ldd kontrolü (not found yok)
+        run: |
+          set +e
+          FOUND_MISSING=0
+          for b in runtime/build-native/bin/llama-bench runtime/build-native/bin/llama-server; do
+            if [ -f "$b" ]; then
+              echo "--- ldd $b ---"
+              ldd "$b"
+              if ldd "$b" 2>&1 | grep -q "not found"; then
+                echo "HATA: $b eksik kütüphane var"
+                FOUND_MISSING=1
+              fi
+            fi
+          done
+          if [ "$FOUND_MISSING" -eq 1 ]; then
+            echo "ldd kontrolü BAŞARISIZ"
+            exit 1
+          fi
+          echo "ldd kontrolü OK"
+
+      - name: Çıktıları yükle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-out
+          path: |
+            runtime/build-native/bin/
+            runtime/build-baseline/bin/
