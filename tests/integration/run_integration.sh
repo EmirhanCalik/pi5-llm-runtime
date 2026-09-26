@@ -97,7 +97,7 @@ bash "$ROOT/serve/smoke.sh" --yes
 
 echo "--- (c.2) Web UI kontrolü ---"
 # UI var mı? (llama.cpp yerleşik HTML arayüzü)
-ui_code=$(curl -s -o "$OUT/ui_body.html" -w '%{http_code}' -H "Authorization: Bearer $LLAMA_API_KEY" http://127.0.0.1:8080/)
+ui_code=$(curl -s --compressed -o "$OUT/ui_body.html" -w '%{http_code}' -H "Authorization: Bearer $LLAMA_API_KEY" http://127.0.0.1:8080/)
 echo "UI yanıt kodu (anahtarlı): $ui_code" > "$OUT/ui.txt"
 if grep -qi "<html" "$OUT/ui_body.html" 2>/dev/null; then
     echo "UI DURUMU: VAR (HTML içerik döndü)" >> "$OUT/ui.txt"
@@ -109,7 +109,7 @@ else
 fi
 
 # Anahtarsız UI erişimi: API anahtarı olmadan / rotasına eriş
-ui_noauth_code=$(curl -s -o "$OUT/ui_noauth_body.html" -w '%{http_code}' http://127.0.0.1:8080/)
+ui_noauth_code=$(curl -s --compressed -o "$OUT/ui_noauth_body.html" -w '%{http_code}' http://127.0.0.1:8080/)
 echo "UI yanıt kodu (anahtarsız): $ui_noauth_code" >> "$OUT/ui.txt"
 if [ "$ui_noauth_code" = "200" ]; then
     if grep -qi "<html" "$OUT/ui_noauth_body.html" 2>/dev/null; then
@@ -125,8 +125,8 @@ fi
 cat "$OUT/ui.txt"
 
 echo "--- (c.3) -md / --model-draft bayrak kontrolü ---"
-"$BIN/llama-server" --help 2>&1 | head -300 > "$OUT/help-server.txt" || true
-"$BIN/llama-completion" --help 2>&1 | head -300 > "$OUT/help-completion.txt" || true
+"$BIN/llama-server" --help > "$OUT/help-server.txt" 2>&1 || true
+"$BIN/llama-completion" --help > "$OUT/help-completion.txt" 2>&1 || true
 if grep -qE '\-md|--model-draft|--spec-draft-model' "$OUT/help-server.txt"; then
     echo "llama-server: -md / --model-draft MEVCUT" | tee "$OUT/md-flag.txt"
 else
