@@ -61,4 +61,5 @@ Claude bağımsız incelemesi (2026-09-25, Pi'siz kod aşaması):
 - **İnceleme sırasında düzeltilenler:** quality.py kırık import ve mock, llama-bench `-c`, JSON şeması, CANDIDATES.md geçersiz bayraklar, dry-run sahte rakamı SUMMARY'ye yazması, tüm matrisin tek çağrıda koşması, test'in gerçek results/ klasörünü ezmesi, servis izleyicisinin kurulmaması.
 - **Henüz doğrulanmadı (Pi gerekir):** build.sh, run.py gerçek ölçüm, quality.py çıktı ayrıştırma, setup_service.sh (ldd, izinler, BindsTo), thermal_watch.sh gerçek vcgencmd ile, tune/ scriptleri. Hiçbir tok/s değeri yok.
 - **Emirhan'ın kararı gereken:** repoyu public yapma (öneri: Pi ölçümü sonrası), heretic'li modelin eklenmesi, resmi 27 W adaptör alımı, LAN servisinin otomatik başlatılması (ısı testi sonrası).
+- **x86 entegrasyon testi (run 36191462877):** Doğruladı: llama.cpp bayrakları, llama-bench JSON şeması, run.py ve quality.py akışı, API anahtarı (401/200), smoke.sh, watchdog abort+process-group kill. Doğrulamadı: hız, sıcaklık, gerçek vcgencmd, ARM davranışı, Pi'de systemd, ldd, UI asset indirmesi, `-md` bayrağı.
 

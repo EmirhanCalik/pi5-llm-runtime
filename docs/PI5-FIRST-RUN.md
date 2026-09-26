@@ -44,3 +44,27 @@ Matris tamamlandıktan sonra, `tune/CANDIDATES.md` listesindeki optimizasyon ada
 
 ## Adım 5: Bulguları Kaydet (Faz 1.6 - findings)
 Tüm ölçümler tamamlanınca, `results/SUMMARY.md` sonuçlarını incele ve repodaki `README.md` tablosuna aktar. En iyi ayar otomatik olarak SUMMARY.md sonunda belirecektir.
+
+## Entegrasyon Testleri Neyi Doğruladı (x86 CI, run 36191462877)
+
+> **NOT:** Bu testler x86 (GitHub Actions, AMD EPYC 7763) üzerinde koşulmuştur. Pi 5 sonucu DEĞİLDİR. Hız rakamları kullanılmaz.
+
+### Doğruladı ✅
+- llama.cpp derleme bayrakları ve sabitlenen commit (7fe450e) ile derleme
+- llama-bench JSON çıktı şeması (alan adları: `n_prompt`, `n_gen`, `n_depth`, `n_threads`, `avg_ts`, `stddev_ts` vb.)
+- `bench/run.py` akışı: matris oluşturma, ayrıştırıcı, JSON yazma, SUMMARY.md oluşturma
+- `bench/quality.py` akışı: llama-perplexity ve llama-completion komutlarını kurma
+- llama-server API anahtarı doğrulaması (anahtarsız 401, anahtarlı 200)
+- `scripts/smoke.sh`: sunucu sağlık kontrolü
+- `bench/thermal_guard.py`: watchdog abort ve süreç grubu kill (sahte sıcak vcgencmd ile)
+- JSON çıktısında tuple anahtar düzeltmesi (string anahtar `t{nth}_d{ndep}`)
+
+### Doğrulamadı ❌ (Pi gerektirir)
+- Hız (tok/s): x86 değerleri Pi 5'e uygulanmaz
+- Sıcaklık ve termal davranış: gerçek `vcgencmd measure_temp`
+- ARM mimarisi davranışı (NEON, donanım optimizasyonları)
+- Pi üzerinde systemd servisi (ExecStart, BindsTo, EnvironmentFile)
+- `ldd` kütüphane bağımlılık kontrolü (ARM .so dosyaları)
+- Open WebUI asset indirmesi
+- `-md` (speculative decoding) bayrağı gerçek çalışma
+
