@@ -177,6 +177,40 @@ def test_process_group_timeout(tmp_path):
 
 
 
+def test_parse_real_x86_fixture():
+    """Gerçek x86 CI llama-bench çıktısını ayrıştırıcıdan geçir.
+
+    Yalnızca yapıyı doğrula: pp ve tg kaydı bulunuyor ve sayıya çevrilebiliyor.
+    Hız değeri assert ETMİYORUZ (x86 CI çıktısı, Pi sonucu değil).
+    """
+    import json
+
+    fixture_path = os.path.join(os.path.dirname(__file__), "fixtures", "llama_bench_real_x86.json")
+    with open(fixture_path, "r", encoding="utf-8") as f:
+        raw_data = json.load(f)
+
+    # Fixture bir JSON array; her satırı string'e çevirip ayrıştırıcıya ver
+    lines = json.dumps(raw_data, indent=2).splitlines()
+    groups = run.parse_llama_bench_output(lines)
+
+    # En az bir thread/depth grubu bulunmalı
+    assert len(groups) >= 1, f"Ayrıştırıcı hiçbir grup döndürmedi: {groups}"
+
+    for key, vals in groups.items():
+        # key = (n_threads, n_depth) tuple
+        assert isinstance(key, tuple) and len(key) == 2, f"Anahtar tuple olmalı: {key}"
+
+        # pp_tok_s ve tg_tok_s alanları var mı
+        assert "pp_tok_s" in vals, f"pp_tok_s eksik: {vals}"
+        assert "tg_tok_s" in vals, f"tg_tok_s eksik: {vals}"
+
+        # Sayıya çevrilebilir mi (ölçülmedi değilse)
+        if vals["pp_tok_s"] != "ölçülmedi":
+            float(vals["pp_tok_s"])  # ValueError fırlatırsa test fail eder
+        if vals["tg_tok_s"] != "ölçülmedi":
+            float(vals["tg_tok_s"])  # ValueError fırlatırsa test fail eder
+
+
 def test_download_model_default_is_smallest_only():
     import subprocess
 
