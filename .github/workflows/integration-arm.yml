@@ -1,24 +1,40 @@
 name: Integration ARM (QEMU, yalnizca derleme)
 
-# Elle tetiklenir, yavaştır. Yalnızca ARM derleme/bağlama sorunlarını yakalar; hızı ÖLÇMEZ.
+# Elle tetiklenir, çok yavaştır. Yalnızca ARM derleme/bağlama sorunlarını yakalar; hızı ÖLÇMEZ.
+# QEMU CPU'su Pi 5'ten farklıdır (SVE2/i8mm/bf16 açar). Bu yüzden GGML_NATIVE=ON burada
+# Pi 5'e uygun ikili üretmez; Pi'de native derleme gerçek CPU üzerinde ayrıca doğrulanır.
+# Matris: baseline (build.sh baseline ile aynı) ve a76 (Pi 5 Cortex-A76: armv8.2-a+dotprod+fp16, SVE/i8mm/bf16 YOK).
 on:
   workflow_dispatch:
 
 jobs:
   arm-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: baseline
+            cmake_args: "-DGGML_NATIVE=OFF"
+          - variant: a76
+            cmake_args: "-DGGML_NATIVE=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16"
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3
-      - name: aarch64 konteynerde derle (GGML_NATIVE=ON)
+      - name: aarch64 konteynerde derle (${{ matrix.variant }})
         run: |
           COMMIT="$(tr -d '[:space:]' < runtime/LLAMA_CPP_COMMIT)"
           docker run --rm --platform linux/arm64 ubuntu:24.04 bash -euxc "
-            apt-get update && apt-get install -y git cmake build-essential libssl-dev
+            apt-get update && apt-get install -y git cmake build-essential libssl-dev file
             git clone https://github.com/ggml-org/llama.cpp.git /src && cd /src && git checkout $COMMIT
-            cmake -B build -DGGML_NATIVE=ON -DCMAKE_BUILD_TYPE=Release
-            cmake --build build --config Release -j 2 --target llama-bench llama-server
-            ./build/bin/llama-bench --help | head -20
-            ldd ./build/bin/llama-server
+            cmake -B build ${{ matrix.cmake_args }} -DCMAKE_BUILD_TYPE=Release 2>&1 | tee /tmp/cmake.log
+            grep 'Adding CPU backend variant' /tmp/cmake.log || true
+            cmake --build build --config Release -j 2 --target llama-bench llama-perplexity llama-completion llama-server
+            for b in llama-bench llama-perplexity llama-completion llama-server; do
+              file ./build/bin/\$b
+              ldd ./build/bin/\$b | tee /tmp/ldd-\$b.txt
+              if grep -q 'not found' /tmp/ldd-\$b.txt; then echo \"EKSIK KUTUPHANE: \$b\"; exit 1; fi
+            done
+            ./build/bin/llama-bench --help | head -5
           "
