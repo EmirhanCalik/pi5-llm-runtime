@@ -65,3 +65,7 @@ x86 hız rakamları bilerek yazılmadı (AGENTS.md kural 1). Pi 5'te hız ölç�
 - Gerçek hız değerleri (tok/s) — sıfırdan ölçülecek
 - systemd servisi (ExecStart, BindsTo, EnvironmentFile) gerçek ortamda
 - quality.py çıktı ayrıştırma (gerçek llama-perplexity ve llama-completion çıktısı ile)
+
+### 5. Web UI ve Speculative Decoding (Ek Testler)
+- **Web UI (415 Hatası):** `llama-server` varsayılan arayüzü `curl` ile çağrıldığında `415 Unsupported Media Type` (Error: gzip is not supported by this browser) dönüyor. Arayüzün bu sürümde (7fe450e) doğrudan tarayıcı ile uyumlu çalışmadığı anlaşıldı. `LAN-SERVE.md` belgesine UI'ın desteklenmediği eklendi.
+- **Speculative Decoding (-md bayrağı):** Sabitlenen sürümde `llama-server` ve `llama-completion` yardım çıktılarında `-md`, `--model-draft` veya `--spec-draft-model` bayrakları **bulunamadı**. Bu nedenle taslak model ile hızlandırma testi Pi 5 ölçümlerinden çıkarıldı.

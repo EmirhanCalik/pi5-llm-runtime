@@ -59,11 +59,8 @@ Aşağıdaki donanımsal müdahaleler, kartın sağlığını tehlikeye atma ris
 * **Risk**: Disk alanı, MoE uyumluluğu.
 
 ### 8. Speculative Decoding (Taslak Model)
-* **Hipotez**: Çok küçük bir "taslak (draft)" modeli (ör. 0.5B) tokenleri önden tahmin edip büyük hedeflenen modelin bunları topluca onaylamasıyla üretim hızında (n_gen) büyük artış sağlanabilir.
-* **Nasıl Ölçülür**: `llama-completion -m hedeflenen.gguf -md taslak.gguf (bayrak Pi'de `--help` ile doğrulanacak) -n 128 ...` (sabitlediğimiz 0.5.0 sürümünde `-md` / `--model-draft` olarak çalışır).
-* **Geri Alma**: `-md` parametresi kaldırılır.
-* **Doğrulama**: `common/arg.cpp:4237` -> `{"--spec-draft-model", "-md", "--model-draft"}`
-* **Risk**: VRAM/RAM darboğazı (2 model aynı anda bellekte).
+* **Hipotez**: Çok küçük bir "taslak (draft)" modeli tokenleri önden tahmin edip büyük hedeflenen modelin bunları topluca onaylamasıyla üretim hızında büyük artış sağlanabilir.
+* **Not**: Sabitlediğimiz sürümde (7fe450e) `llama-server` ve `llama-completion` ikililerinde `-md` veya `--model-draft` bayrağı desteklenmemektedir (CI logları ile doğrulandı). Bu nedenle Pi 5 testlerinde kullanılamayacaktır.
 
 ### 9. CPU Governor = Performance
 * **Hipotez**: CPU frekans ölçeklendirmesini "ondemand" yerine "performance" yapmak, ani token üretim isteklerinde işlemcinin uyanma/frekans artırma gecikmesini ortadan kaldırarak T/s'yi artırır.
