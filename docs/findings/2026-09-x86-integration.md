@@ -54,14 +54,9 @@ CI'dan gelen gerçek çıktıda şu alanlar bulundu:
 
 `bench/run.py` ayrıştırıcısı bu yapıyı başarıyla okuyabiliyor (`test_parse_real_x86_fixture` testi ile doğrulandı).
 
-## Hız Değerleri (YALNIZCA REFERANS — Pi sonucu değil)
+## Hız
 
-| Ölçüm | Değer | Platform |
-|--------|-------|----------|
-| pp (512 token) | 41.17 tok/s | x86 CI (EPYC 7763) |
-| tg (128 token) | 17.85 tok/s | x86 CI (EPYC 7763) |
-
-**Bu rakamlar sonuç olarak kullanılmaz (AGENTS.md kural 1).** Pi 5'te hız ölçülmedi.
+x86 hız rakamları bilerek yazılmadı (AGENTS.md kural 1). Pi 5'te hız ölçülmedi.
 
 ## Pi'de Doğrulanması Gerekenler
 
