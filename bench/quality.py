@@ -10,7 +10,21 @@ import thermal_guard
 import yaml
 
 
-def run_perplexity(model, quant, config, reader, chunks=None):
+def build_ppl_cmd(llama_ppl, model_path, data_path, chunks=None, threads=None):
+    cmd = [llama_ppl, "-m", model_path, "-f", data_path]
+    if chunks:
+        cmd += ["--chunks", str(chunks)]
+    if threads:
+        cmd += ["-t", str(threads)]
+    return cmd
+
+def build_completion_cmd(llama_completion, model_path, task_file, threads=None):
+    cmd = [llama_completion, "-m", model_path, "-f", task_file, "-n", "128", "-no-cnv"]
+    if threads:
+        cmd += ["-t", str(threads)]
+    return cmd
+
+def run_perplexity(model, quant, config, reader, chunks=None, threads=None):
     print(f"\n--- Perplexity Testi: {model} ({quant}) ---")
     model_path = os.path.join(os.path.dirname(__file__), "..", "models", f"{model}.gguf")
     data_path = os.path.join(os.path.dirname(__file__), "data", "ppl_text.txt")
@@ -19,9 +33,7 @@ def run_perplexity(model, quant, config, reader, chunks=None):
         cmd = ["echo", f"llama-perplexity mock {model} {data_path}"]
     else:
         llama_ppl = os.path.join(os.path.dirname(__file__), "..", "runtime", "build-native", "bin", "llama-perplexity")
-        cmd = [llama_ppl, "-m", model_path, "-f", data_path]
-        if chunks:
-            cmd += ["--chunks", str(chunks)]
+        cmd = build_ppl_cmd(llama_ppl, model_path, data_path, chunks, threads)
         
     status, out_lines, _err_lines, max_temp, past_issue = thermal_guard.run_with_watchdog(cmd, config, reader, timeout_sec=600)
     if past_issue:
@@ -29,7 +41,7 @@ def run_perplexity(model, quant, config, reader, chunks=None):
         
     return status, out_lines, max_temp
 
-def run_fixed_tasks(model, quant, config, reader, max_tasks=None):
+def run_fixed_tasks(model, quant, config, reader, max_tasks=None, threads=None):
     tasks_dir = os.path.join(os.path.dirname(__file__), "tasks")
     task_files = sorted(glob.glob(os.path.join(tasks_dir, "*.txt")))
     if not task_files:
@@ -51,7 +63,7 @@ def run_fixed_tasks(model, quant, config, reader, max_tasks=None):
             cmd = ["echo", f"llama-completion mock {model} {task_name}"]
         else:
             llama_completion = os.path.join(os.path.dirname(__file__), "..", "runtime", "build-native", "bin", "llama-completion")
-            cmd = [llama_completion, "-m", model_path, "-f", task_file, "-n", "128", "-no-cnv"]
+            cmd = build_completion_cmd(llama_completion, model_path, task_file, threads)
             
         status, out_lines, _err_lines, max_temp, past_issue = thermal_guard.run_with_watchdog(cmd, config, reader, timeout_sec=120)
         if past_issue:
@@ -80,6 +92,7 @@ def main():
     parser.add_argument("--all", action="store_true", help="Tüm modeller (varsayılan: yalnızca en küçük)")
     parser.add_argument("--max-tasks", type=int, help="En fazla bu kadar görev dosyası çalıştır")
     parser.add_argument("--ppl-chunks", type=int, help="llama-perplexity --chunks N (kısa test için)")
+    parser.add_argument("--threads", type=int, help="CPU thread sayısı (varsayılan: llama.cpp; zayıf güç kaynağında 2)")
     args = parser.parse_args()
 
     if not args.yes and not args.dry_run:
@@ -124,7 +137,7 @@ def main():
         thermal_guard.wait_cooldown(config, reader)
         
         # Perplexity
-        ppl_status, ppl_out, ppl_temp = run_perplexity(item['model'], item['quant'], config, reader, args.ppl_chunks)
+        ppl_status, ppl_out, ppl_temp = run_perplexity(item['model'], item['quant'], config, reader, args.ppl_chunks, args.threads)
         raw_data.append({
             "model": item['model'],
             "type": "perplexity",
@@ -140,7 +153,7 @@ def main():
         thermal_guard.wait_cooldown(config, reader)
         
         # Tasks
-        task_results = run_fixed_tasks(item['model'], item['quant'], config, reader, args.max_tasks)
+        task_results = run_fixed_tasks(item['model'], item['quant'], config, reader, args.max_tasks, args.threads)
         for tr in task_results:
             raw_data.append({
                 "model": item['model'],

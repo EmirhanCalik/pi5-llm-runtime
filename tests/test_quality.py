@@ -31,3 +31,21 @@ def test_quality_uses_llama_completion_not_cli():
         src = f.read()
     assert "llama-completion" in src
     assert '"llama-cli"' not in src
+
+
+def test_build_ppl_cmd_threads_and_chunks():
+    cmd = quality.build_ppl_cmd("/b/llama-perplexity", "/m/x.gguf", "/d/t.txt", chunks=4, threads=2)
+    assert cmd[cmd.index("--chunks") + 1] == "4"
+    assert cmd[cmd.index("-t") + 1] == "2"
+
+
+def test_build_ppl_cmd_defaults_leave_threads_to_llama_cpp():
+    cmd = quality.build_ppl_cmd("/b/llama-perplexity", "/m/x.gguf", "/d/t.txt")
+    assert "-t" not in cmd and "--chunks" not in cmd
+
+
+def test_build_completion_cmd_threads():
+    cmd = quality.build_completion_cmd("/b/llama-completion", "/m/x.gguf", "/t/a.txt", threads=2)
+    assert "-no-cnv" in cmd
+    assert cmd[cmd.index("-t") + 1] == "2"
+    assert "-t" not in quality.build_completion_cmd("/b/llama-completion", "/m/x.gguf", "/t/a.txt")

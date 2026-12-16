@@ -98,6 +98,14 @@ def write_markdown_table(data, filepath):
         else:
             f.write("ölçülmedi\n")
 
+def build_bench_cmd(llama_bench, model_path, threads, depth, reps, no_warmup=False):
+    """llama-bench komutu. no_warmup: zayıf güç kaynağında ısınma koşusunu atlar."""
+    cmd = [llama_bench, "-m", model_path, "-t", str(threads), "-d", str(depth),
+           "-p", "512", "-n", "128", "-r", str(reps), "-o", "json"]
+    if no_warmup:
+        cmd.append("--no-warmup")
+    return cmd
+
 def get_sysinfo(dry_run):
     import subprocess
     cmd = ["bash", os.path.join(os.path.dirname(__file__), "..", "scripts", "sysinfo.sh")]
@@ -119,6 +127,7 @@ def main():
     parser.add_argument("--threads", type=str, default="4", help="Comma separated thread counts")
     parser.add_argument("--ctx", type=str, default="512", help="Comma separated depth/context sizes")
     parser.add_argument("--reps", type=int, default=5, help="Number of repetitions for llama-bench (default 5)")
+    parser.add_argument("--no-warmup", action="store_true", help="Skip llama-bench warmup run (weak power supply)")
     args = parser.parse_args()
 
     if not args.yes and not args.dry_run:
@@ -200,7 +209,7 @@ def main():
             llama_bench = os.path.join(os.path.dirname(__file__), "..", "runtime", "build-native", "bin", "llama-bench")
             # llama-bench -r (reps) bayrağını destekler ve varsayılan olarak bir ısınma (warmup) koşusu yapar. 
             # İlk koşu ısınma olup dahil edilmez, diğer reps kadar çalışır.
-            cmd = [llama_bench, "-m", model_path, "-t", item['thread'], "-d", item['ctx'], "-p", "512", "-n", "128", "-r", str(args.reps), "-o", "json"]
+            cmd = build_bench_cmd(llama_bench, model_path, item['thread'], item['ctx'], args.reps, args.no_warmup)
         
         status, out_lines, err_lines, max_temp, past_issue = thermal_guard.run_with_watchdog(cmd, config, reader, merge_stderr=False)
         

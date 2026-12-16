@@ -223,3 +223,18 @@ def test_download_model_default_is_smallest_only():
     ).stdout
     assert out.count("Model seçildi") == 1
     assert "TinyLlama" in out
+
+
+def test_build_bench_cmd_default_keeps_warmup():
+    cmd = run.build_bench_cmd("/b/llama-bench", "/m/x.gguf", 2, 4096, 5)
+    assert cmd[:3] == ["/b/llama-bench", "-m", "/m/x.gguf"]
+    assert cmd[cmd.index("-t") + 1] == "2"
+    assert cmd[cmd.index("-d") + 1] == "4096"
+    assert cmd[cmd.index("-r") + 1] == "5"
+    assert "--no-warmup" not in cmd
+
+
+def test_build_bench_cmd_no_warmup():
+    cmd = run.build_bench_cmd("/b/llama-bench", "/m/x.gguf", "2", "512", 3, no_warmup=True)
+    assert cmd[-1] == "--no-warmup"
+    assert all(isinstance(part, str) for part in cmd)
