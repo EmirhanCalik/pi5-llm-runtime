@@ -32,11 +32,11 @@ Genel kurallar `AGENTS.md` içinde. Önce onu oku.
 
 - [ ] **2.1 `tune/` betikleri.** Her ayar ayrı script, `apply` ve `revert` komutları var. Governor, aktif soğutma kontrolü, opsiyonel `arm_freq` (uyarıyla), zram etkisi, headless servis kapatma.
 - [ ] **2.2 Ayar ölçümü.** Her ayar için önce/sonra benchmark. `docs/findings/02-tuning.md`: etkisi olmayan ayar repoya "önerilen" diye girmez.
-- [ ] **2.3 `serve/` systemd birimi.** `llama-server` servisi, kurulum ve kaldırma scripti, restart politikası, kaynak limitleri.
+- [x] **2.3 `serve/` systemd birimi.** *(2026-12-17 Pi 5'te: kurulum/kaldırma scripti, `Restart=on-failure`, `MemoryMax=14G`, `TasksMax=128`, `LimitNOFILE=4096` servis çalışırken etkin.)* `llama-server` servisi, kurulum ve kaldırma scripti, restart politikası, kaynak limitleri.
 - [x] **2.4 Web UI ve API testi.** *(2026-12-16 Pi 5'te: `serve/smoke.sh` geçti, arayüz ve anahtarlı API ağdan doğrulandı.)* OpenAI uyumlu endpoint için `curl` ile duman testi (`scripts/smoke.sh`).
-- [ ] **2.5 Router (opsiyonel, varsayılan kapalı).** Spec Bölüm 4. Ayrı küçük Python servisi, birim testleri (`no-pi`). Anahtar yalnızca ortam değişkeninden okunur. Bulut yolu README'de gizlilik uyarısı ile.
+- [ ] **2.5 Router (opsiyonel, varsayılan kapalı).** *(2026-12-17: modül ve birim testleri var, yerel yol ve SDK'sız geri düşüş Pi'de çalıştı; bulut modeli `claude-haiku-5-5`. Ayrı servis olarak paketlenmedi, bulut yolu Pi'de denenmedi.)* Spec Bölüm 4. Ayrı küçük Python servisi, birim testleri (`no-pi`). Anahtar yalnızca ortam değişkeninden okunur. Bulut yolu README'de gizlilik uyarısı ile.
   - Bitiş: router kapalıyken sistem yalnızca yerel çalışır. Açıkken ağ yoksa yerel modele düşer (test var).
-- [ ] **2.6 Tek komut kurulum.** `install.sh`: build, servis, model indirme (seçilebilir). Temiz Pi OS'te uçtan uca denenir.
+- [ ] **2.6 Tek komut kurulum.** *(2026-12-17: `./install.sh --yes --low-power` Pi'de mevcut kurulum üzerinde uçtan uca çalıştı, 141 sn. Temiz Pi OS'te denenmedi.)* `install.sh`: build, servis, model indirme (seçilebilir). Temiz Pi OS'te uçtan uca denenir.
 
 ## Faz 3: Kendi çekirdek (Pi gerekir, kısmen `no-pi`)
 
@@ -56,6 +56,7 @@ Genel kurallar `AGENTS.md` içinde. Önce onu oku.
 
 Aşağıdakilerin hepsi doğruysa repo public yapılır (karar Emirhan'ın):
 - Faz 1 tamam, `SUMMARY.md` gerçek ölçümle dolu.
+  - **Güncelleme (2026-12-17, Emirhan'ın kararı):** Resmi 27 W güç kaynağı uzun süre gelmeyecek. "Düşük güç profili" ile ölçüm denendi (3 A şarj aleti, 2 thread, `arm_freq=1500`, ısınmasız `llama-bench`), ancak Pi en küçük modelde (TinyLlama) bile kapandı; hiçbir benchmark sonucu yok. Bu yüzden repo **ölçümsüz** public yapılır: README'de benchmark "yapılamadı" olarak, gerekçesi `docs/findings/2026-12-pi5-first-run.md`'de kanıtıyla yazılıdır. Güç kaynağı gelince README'deki "Güç kaynağı gelince" adımlarıyla ölçüm eklenir.
 - README tamam, kurulum Pi'de doğrulanmış.
 - LICENSE ve THIRD_PARTY.md doğru.
 - Repoda sır yok (`git log -p` ve `gh secret-scanning` benzeri tarama temiz).

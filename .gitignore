@@ -41,3 +41,6 @@ tmp/
 runtime/llama.cpp/
 runtime/build-baseline/
 runtime/build-native/
+
+# Yerel çalışma notları (IP adresleri, oturum durumu)
+notes/

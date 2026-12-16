@@ -4,9 +4,9 @@ Raspberry Pi 5 (16 GB) üzerinde yerel LLM çalıştırmak için **çalıştırm
 
 > Yalnızca Linux (Raspberry Pi OS, 64-bit) hedeflenir. Windows desteklenmez.
 
-## Durum (2026-12-16)
+## Durum (2026-12-17): ölçümler hariç tamam, güç kaynağı bekleniyor
 
-Pi 5 üzerinde ilk gerçek kurulum yapıldı. Ayrıntılar ve ham gözlemler: [docs/findings/2026-12-pi5-first-run.md](docs/findings/2026-12-pi5-first-run.md).
+Proje, resmi 27 W güç kaynağı olmadan yapılabilecek her şey Pi 5'te denenmiş halde rafa kaldırıldı. Eksik kalan tek büyük iş benchmark: elimizdeki 3 A şarj aleti, en küçük modelde bile benchmark yükünü taşımadı. Güç kaynağı gelince yapılacaklar aşağıdaki "Güç kaynağı gelince" bölümünde. Ayrıntılar ve ham gözlemler: [docs/findings/2026-12-pi5-first-run.md](docs/findings/2026-12-pi5-first-run.md).
 
 | Adım | Pi 5'te durum |
 |---|---|
@@ -16,10 +16,12 @@ Pi 5 üzerinde ilk gerçek kurulum yapıldı. Ayrıntılar ve ham gözlemler: [d
 | Smoke testi (`serve/smoke.sh`) | Geçti |
 | systemd servisi (`serve/setup_service.sh`) | Çalıştı: TinyLlama, `--lan --low-power`, API anahtarı; ağdan erişim laptoptan doğrulandı (anahtarsız 401, anahtarla 200) |
 | Sistem bilgisi (`scripts/sysinfo.sh`) | Çalıştı (geçerli JSON) |
-| Tek komut kurulum (`install.sh`) | Pi'de uçtan uca denenmedi |
-| Benchmark (`bench/run.py`, `bench/quality.py`) | **Yapılmadı:** resmi 27 W güç kaynağı bekleniyor (aşağıya bakın) |
+| Tek komut kurulum (`install.sh --yes --low-power`) | Çalıştı: paketler, derleme, model, servis (141 sn, mevcut kurulum üzerinde; temiz Pi OS'te denenmedi) |
+| Servis kaynak limitleri | Çalıştı: `MemoryMax=14G`, `TasksMax=128`, `LimitNOFILE=4096` servis çalışırken etkin |
+| Router (`serve/router.py`) | Çalıştı (yerel yol); bulut yolu varsayılan kapalı, Pi'de denenmedi |
+| Benchmark (`bench/run.py`, `bench/quality.py`) | **Yapılamadı:** 3 A şarj aletiyle 2 thread ve 1500 MHz sınırında bile TinyLlama ölçülürken Pi kapandı; resmi 27 W güç kaynağı gerekli |
 
-**Henüz hiçbir hız (tok/s) ölçümü yok.** Bu repodaki her hız rakamı Pi 5'te ölçülmüş olmak zorundadır; ölçülmemişse "ölçülmedi" yazar.
+**Benchmark sonucu yok.** Bu repodaki her hız rakamı Pi 5'te ölçülmüş olmak zorundadır; ölçülmemişse "ölçülmedi" yazar. Tek gözlem (benchmark değil): elle başlatılan sunucunun günlüğünde LFM2.5-8B-A1B için 2 thread ile ~7 tok/s üretim görüldü ([findings](docs/findings/2026-12-pi5-first-run.md)).
 
 | Model | Quant | Thread | Context | pp tok/s | tg tok/s | RAM | Sıcaklık |
 |-------|-------|--------|---------|----------|----------|-----|----------|
@@ -113,6 +115,14 @@ Liste: [`bench/models.yaml`](bench/models.yaml). Seçim ölçütü: dosya 16 GB 
 
 Resmi güç kaynağı olmadan benchmark yapılmaz. Güç ve sıcaklık durdurma kuralları: [docs/PI5-DAY-ONE.md](docs/PI5-DAY-ONE.md), [docs/PI5-SETUP.md](docs/PI5-SETUP.md).
 
+### Güç kaynağı gelince
+
+1. Resmi 27 W (5 V / 5 A) USB-C güç kaynağını tak; `vcgencmd get_throttled` açılıştan sonra `0x0` olmalı.
+2. Geçici ayarları geri al: `/boot/firmware/config.txt` sonundaki `arm_freq=1500` satırını sil (yedek: `config.txt.before-armfreq`); masaüstü istenirse `sudo systemctl set-default graphical.target`; yeniden başlat.
+3. Servisi `--low-power` olmadan yeniden kur: `./serve/setup_service.sh install models/<model>.gguf --lan --start --yes`.
+4. Benchmark: `python3 bench/run.py --yes --all --threads 1,2,3,4 --ctx 0,1024` ve `python3 bench/quality.py --yes --all --ppl-chunks 4`. Önce küçük modelle tek tek başla ([docs/PI5-DAY-ONE.md](docs/PI5-DAY-ONE.md) 5.4).
+5. `results/SUMMARY.md`'yi bu README'deki tabloya işle; 10 GB'lık modelleri (Gemma-4-26B-A4B, Qwen3.6-35B-A3B, gpt-oss-20b, LFM2.5-24B-A2B) de dene.
+
 ## Dürüst sınırlar
 
 - **Bulut modeli seviyesinde zeka beklemeyin.** Pi'ye sığan modeller etkin parametresi 1-4B olan MoE'ler ve küçük modellerdir; zor akıl yürütmede zayıf kalırlar.
@@ -179,7 +189,9 @@ Opsiyonel hibrit router **varsayılan olarak kapalıdır**. Açıldığında, be
 - İstekler Anthropic sunucularına gönderilir.
 - Kullanıcı bunu açıkça etkinleştirmelidir (opt-in).
 - API anahtarı yalnızca ortam değişkeninden okunur, repoda saklanmaz.
-- Ağ yoksa veya anahtar yoksa, sistem yerel modele düşer.
+- Ağ yoksa, anahtar yoksa, bulut isteği hata verirse veya model isteği reddederse sistem yerel modele düşer.
+- Bulut modeli `claude-haiku-5-5`. Router resmi `anthropic` Python paketini kullanır; yalnızca router açılacaksa kurulur (Raspberry Pi OS'te bir sanal ortamda: `python3 -m venv ~/.venv-router && ~/.venv-router/bin/pip install anthropic requests`). Paket yoksa router yerel modele düşer.
+- Servis LAN modundaysa router yerel sunucuya `LLAMA_API_KEY` ortam değişkenindeki anahtarı gönderir.
 
 ## Lisans
 

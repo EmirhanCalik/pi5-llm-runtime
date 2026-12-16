@@ -60,7 +60,7 @@ Resmi 27 W güç kaynağı yoktu. Değerler `vcgencmd pmic_read_adc EXT5V_V`, `v
 - Thread sayısı ayarlanamıyordu; artık `--threads=N`, ve `--low-power` (2 thread, `--no-warmup`).
 - `--start` servisi açılışta otomatik başlayacak şekilde de etkinleştiriyordu; artık yalnızca başlatır, otomatik başlatma `--enable` ile.
 
-Pi'de sonuç (TinyLlama, `--lan --low-power --start`): iki birim `active`, `disabled` (açılışta başlamıyor); süreç `pi5llm` kullanıcısıyla, kütüphaneler `/opt` altından yüklendi; `0.0.0.0:8080` dinliyor. Laptoptan kablolu (`192.168.137.217`) ve Wi-Fi (`192.168.1.25`) adresinden: arayüz 200, `/v1/models` anahtarsız ve yanlış anahtarla 401, doğru anahtarla 200; anahtarlı sohbet isteği cevaplandı; `serve/smoke.sh --yes` geçti.
+Pi'de sonuç (TinyLlama, `--lan --low-power --start`): iki birim `active`, `disabled` (açılışta başlamıyor); süreç `pi5llm` kullanıcısıyla, kütüphaneler `/opt` altından yüklendi; `0.0.0.0:8080` dinliyor. Laptoptan kablolu (Windows İnternet Bağlantısı Paylaşımı, `192.168.137.x`) ve ev Wi-Fi adresinden: arayüz 200, `/v1/models` anahtarsız ve yanlış anahtarla 401, doğru anahtarla 200; anahtarlı sohbet isteği cevaplandı; `serve/smoke.sh --yes` geçti.
 
 Testler: `tests/test_setup_service.py` genişletildi. Tüm test paketi Pi'de (Linux, bash testleri dahil) 85/85 geçti; `shellcheck` 10 betikte temiz. Testlerden biri boş `--threads=` değerinin kabul edildiğini yakaladı, düzeltildi.
 
@@ -70,9 +70,24 @@ Testler: `tests/test_setup_service.py` genişletildi. Tüm test paketi Pi'de (Li
 - Kapanmadan birkaç saniye önce Pi'ye gönderilen `serve/setup_service.sh` diskte **0 bayt** kaldı (veri diske yazılmadan elektrik kesildi). Yeniden gönderilip `sync` çalıştırıldı ve md5 ile doğrulandı.
 - Ortak nokta: kapanmaların hepsi SD karta yoğun okuma/yazma sırasında oldu (clone + indirme, 5 GB model yükleme, 5 GB kopya); yalnızca işlemci yoğun 28 dk'lık derleme kapanmadı. Bu bir gözlemdir, neden kesin ölçülmedi.
 
+## Düşük güç profiliyle benchmark denemesi (2026-12-16 gece)
+
+- Koşullar: 3 A telefon şarj aleti, `arm_freq=1500`, servis kapalı, `bench/run.py --only <model> --threads 2 --ctx 0,1024 --reps 3 --no-warmup`. Sıra: TinyLlama-1.1B, Ling-3.0-tiny, Gemma-4-E4B, LFM2.5-8B-A1B.
+- 23:26:24'te TinyLlama ile başladı. Kalıcı journal: 23:27:33 ve 23:29:48'de `hwmon hwmon3: Undervoltage detected!`, ardından Pi kapandı. Hiçbir sonuç dosyası yazılmadı.
+- Yorum: `llama-bench`'in prompt işleme testi (512 token'lık toplu matris çarpımı) bu donanımdaki en ağır işlemci yükü; 2 thread ve 1500 MHz'de, 0,6 GB'lık modelde bile 3 A kaynağı aştı. Sohbet (kısa prompt, token üretimi) aynı ayarlarla çalışmıştı.
+- Karar (Emirhan): benchmark güç kaynağı gelene kadar ertelendi; repo ölçümsüz public yapılacak.
+
+## Kurulum ve router (2026-12-17)
+
+- `./install.sh --yes --low-power`: çıkış 0, 141 sn (mevcut kurulum üzerinde: paketler güncel, derleme önbellekten, TinyLlama SHA256 doğrulandı, servis yerel modda kuruldu, otomatik başlatma kapalı).
+- Servis çalışırken `systemctl show`: `MemoryMax=15032385536` (14 GiB), `TasksMax=128`, `LimitNOFILE=4096`; `serve/smoke.sh` geçti.
+- Router: `ROUTER_ENABLED=0` ile yerel sunucudan cevap; `ROUTER_ENABLED=1` ve `anthropic` paketi kurulu değilken "falling back to local" ile yerel cevap. Bulut yolu Pi'de çağrılmadı (anahtar yok, veri dışarı gönderilmedi).
+- Testler Pi'de 99/99 geçti (bash testleri dahil). İlk çalıştırmada `tests/test_install.py`'deki iki test yanlış varsayım yüzünden düştü (dry-run servis kurulumunu yürütmüyor, yalnızca komutu yazdırıyor); test düzeltildi.
+- Servisi ağ moduna geri kurarken veya hemen ardından router'ın TinyLlama ile üretimi sırasında Pi bir kez daha kapandı.
+
 ## Açık işler
 
 - Resmi PSU geldiğinde: `arm_freq` satırını kaldır, `graphical.target`'a dön (istenirse), `get_throttled=0x0` doğrula, sonra `bench/run.py` ve `bench/quality.py`.
-- `install.sh` Pi'de uçtan uca denenmedi.
+- `install.sh` temiz Pi OS'te denenmedi.
+- Benchmark ve kalite ölçümleri resmi PSU ile yapılacak (README "Güç kaynağı gelince").
 - Servis LFM2.5-8B-A1B gibi 5 GB'lık modellerle resmi PSU olmadan kurulmamalı (kopya sırasında kapanma).
-- `llama-server.service` birimine kaynak limitleri (PLAN 2.3) henüz eklenmedi.
