@@ -18,6 +18,12 @@ ExecStart=/opt/pi5-llm-runtime/runtime/build-native/bin/llama-server -m SED_MODE
 Restart=on-failure
 RestartSec=5
 
+# Kaynak limitleri: 16 GB'lik Pi'de isletim sistemine yer birak, kacak sureci sinirla.
+# mmap ile acilan model sayfalari da MemoryMax'a sayilir; listedeki en buyuk model 12,6 GB.
+MemoryMax=14G
+TasksMax=128
+LimitNOFILE=4096
+
 # Güvenlik ve Sertleştirme
 NoNewPrivileges=true
 ProtectSystem=strict

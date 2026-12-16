@@ -8,8 +8,11 @@ set -euo pipefail
 DRY_RUN=1
 YES=0
 
+LOW_POWER=0
+
 usage() {
-    echo "Kullanım: $0 [--yes] [--dry-run]"
+    echo "Kullanım: $0 [--yes] [--dry-run] [--low-power]"
+    echo "  --low-power  resmi 27 W güç kaynağı yoksa: servis 2 thread ile, ısınmasız kurulur"
     exit 1
 }
 
@@ -17,6 +20,7 @@ for arg in "$@"; do
     case $arg in
         --yes) YES=1; DRY_RUN=0 ;;
         --dry-run) DRY_RUN=1 ;;
+        --low-power) LOW_POWER=1 ;;
         *) usage ;;
     esac
 done
@@ -79,11 +83,15 @@ if [ -z "$MODEL_PATH" ]; then
 fi
 
 echo "4. Servis kuruluyor..."
+SERVICE_FLAGS=()
+if [ "$LOW_POWER" -eq 1 ]; then
+    SERVICE_FLAGS+=(--low-power)
+fi
 if [ "$DRY_RUN" -eq 1 ]; then
-    run_cmd "$DIR/serve/setup_service.sh" install "$MODEL_PATH" --dry-run
+    run_cmd "$DIR/serve/setup_service.sh" install "$MODEL_PATH" --dry-run "${SERVICE_FLAGS[@]}"
 else
     if command -v systemctl >/dev/null 2>&1; then
-        run_cmd "$DIR/serve/setup_service.sh" install "$MODEL_PATH" --yes
+        run_cmd "$DIR/serve/setup_service.sh" install "$MODEL_PATH" --yes "${SERVICE_FLAGS[@]}"
     else
         echo "Uyarı: 'systemctl' bulunamadı, servis kurulumu atlanıyor (x86 ortamı olabilir)."
     fi
