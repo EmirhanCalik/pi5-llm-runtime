@@ -68,6 +68,25 @@ Her projenin lisansı upstream repo'dan okunarak doğrulanmıştır.
 
 ---
 
+## Benchmark modelleri (`bench/models.yaml`)
+
+Model ağırlıkları repoya dahil edilmez (`*.gguf` gitignore'da); `scripts/download_model.py` ile Hugging Face'ten indirilip SHA256 ile doğrulanır. Lisanslar 2026-12-16'da model kartlarından ve LICENSE dosyalarından okundu.
+
+| Model | Kaynak | Lisans | Lisans kaynağı |
+|---|---|---|---|
+| TinyLlama-1.1B-Chat-v1.0 | TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF | Apache-2.0 | model kartı |
+| Ling-3.0-tiny | inclusionAI/Ling-3.0-tiny-GGUF | MIT | model kartı (`license: mit`) |
+| Gemma 4 E4B (QAT Q4_0) | google/gemma-4-E4B-it-qat-q4_0-gguf | Apache-2.0 | https://ai.google.dev/gemma/docs/gemma_4_license |
+| Gemma 4 26B-A4B | unsloth/gemma-4-26B-A4B-it-GGUF (google/gemma-4-26B-A4B-it) | Apache-2.0 | https://ai.google.dev/gemma/docs/gemma_4_license |
+| Qwen3.6-35B-A3B | unsloth/Qwen3.6-35B-A3B-GGUF (Qwen/Qwen3.6-35B-A3B) | Apache-2.0 | Qwen/Qwen3.6-35B-A3B LICENSE |
+| gpt-oss-20b | ggml-org/gpt-oss-20b-GGUF (openai/gpt-oss-20b) | Apache-2.0 | openai/gpt-oss-20b LICENSE |
+| LFM2.5-8B-A1B | LiquidAI/LFM2.5-8B-A1B-GGUF | LFM Open License v1.0 | LiquidAI/LFM2.5-8B-A1B LICENSE |
+| LFM2.5-24B-A2B | LiquidAI/LFM2.5-24B-A2B-GGUF | LFM Open License v1.0 | LiquidAI/LFM2.5-24B-A2B LICENSE |
+
+- **LFM Open License v1.0 açık kaynak lisansı değildir.** Kişisel kullanım ve araştırma serbest. Ticari kullanım hakkı, yıllık geliri 10 milyon ABD dolarını aşan kuruluşlar için verilmez (Bölüm 4-5). Bu repo yalnızca ölçüm için indirir, ağırlıkları dağıtmaz.
+
+---
+
 ## Genel kurallar
 
 - Yukarıdaki projelerden hiçbirinin kaynak kodu bu repoya dahil edilmez (fork yok).

@@ -1,31 +1,63 @@
+# Pi 5 (16 GB) candidate models, revised 2026-12-16.
+# Criteria: file fits in RAM next to the OS, and the architecture is supported by the
+# pinned llama.cpp (runtime/LLAMA_CPP_COMMIT, v0.5.0). URLs are pinned to a repo commit.
+# Licenses: THIRD_PARTY.md. No speed figure here is measured; see results/.
+# Left out: Qwen4-35B-A3B (smallest GGUF ~25 GB with its n-gram table),
+# Inkling-2-Mini (arch inkling2_loop not in the pinned llama.cpp).
 models:
 - name: TinyLlama-1.1B
+  # 1.1B dense. Smoke test only.
   url: https://huggingface.co/TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF/resolve/main/tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf
   quant: Q4_K_M
   size_mb: 637
   sha256: 9fecc3b3cd76bba89d504f29b616eedf7da85b96540e490ca5824d3f7d2776a0
   skip: false
-- name: Qwen1.5-1.8B
-  url: https://huggingface.co/Qwen/Qwen1.5-1.8B-Chat-GGUF/resolve/main/qwen1_5-1_8b-chat-q4_k_m.gguf
+- name: Ling-3.0-tiny
+  # 7.9B MoE, 1.3B active. arch bailingmoe3. MIT.
+  url: https://huggingface.co/inclusionAI/Ling-3.0-tiny-GGUF/resolve/01b850e29ed5b44e2b810160ff980a9bb353296f/Ling-3.0-tiny-Q4_K_M.gguf
   quant: Q4_K_M
-  size_mb: 1161
-  sha256: 702e983c77883426806a2af75d34ab3e462e1b822f9dc23b49e02280c24b2b18
+  size_mb: 4600
+  sha256: 246d67d45f5b0c7447ca0ce0bdb8b46b8a47b593c5068635dc16422c051d7be9
   skip: false
-- name: Llama-3-8B-Instruct
-  url: https://huggingface.co/QuantFactory/Meta-Llama-3-8B-Instruct-GGUF/resolve/main/Meta-Llama-3-8B-Instruct.Q4_K_M.gguf
+- name: Gemma-4-E4B
+  # 7.5B, ~4B effective, Google QAT Q4_0. arch gemma4. Apache-2.0.
+  url: https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/4b4a2c1d584be7264f87aac328a1bc739ce81b6c/gemma-4-E4B_q4_0-it.gguf
+  quant: Q4_0
+  size_mb: 4916
+  sha256: 676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee
+  skip: false
+- name: LFM2.5-8B-A1B
+  # 8.5B MoE, 1B active. arch lfm2moe. LFM Open License v1.0.
+  url: https://huggingface.co/LiquidAI/LFM2.5-8B-A1B-GGUF/resolve/49c14831707011e64d70b2ebd8462ba08d608434/LFM2.5-8B-A1B-Q4_K_M.gguf
   quant: Q4_K_M
-  size_mb: 4692
-  sha256: 86c8ea6c8b755687d0b723176fcd0b2411ef80533d23e2a5030f845d13ab2db7
+  size_mb: 4917
+  sha256: 4923ec14f06b968b74d663e5949867d2d9c3bf13a20b8be1a9f9af39989b2bb0
+  skip: false
+- name: Gemma-4-26B-A4B
+  # 25B MoE, 4B active. arch gemma4. Apache-2.0.
+  url: https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF/resolve/c099eb48e663fd284577b04978a94ffccb261841/gemma-4-26B-A4B-it-UD-IQ3_XXS.gguf
+  quant: UD-IQ3_XXS
+  size_mb: 10888
+  sha256: 3b7aec683e176e1d957d007e0fb590611d82aec4db358d99b7f9714b6bc7bfc2
+  skip: false
+- name: Qwen3.6-35B-A3B
+  # 35B MoE, 3B active, 2-bit. arch qwen35moe. Apache-2.0.
+  url: https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/a483e9e6cbd595906af30beda3187c2663a1118c/Qwen3.6-35B-A3B-UD-IQ2_M.gguf
+  quant: UD-IQ2_M
+  size_mb: 10989
+  sha256: 2be7ef1ed7e1af8b10d3829102cf9a6c2bd5ddb64d675b4ece23a60799403d43
   skip: false
 - name: gpt-oss-20b
-  url: https://huggingface.co/unsloth/gpt-oss-20b-GGUF/resolve/main/gpt-oss-20b-Q4_K_M.gguf
-  quant: Q4_K_M
-  size_mb: 11086
-  sha256: c27536640e410032865dc68781d80a08b98f8db5e93575919af8ccc0568aeb4f
+  # 21B MoE, 3.6B active, native MXFP4. arch gpt-oss. Apache-2.0.
+  url: https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/resolve/41e8a94d15d62070b36cf4553a0250717ecf46b8/gpt-oss-20b-MXFP4.gguf
+  quant: MXFP4
+  size_mb: 11549
+  sha256: 27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901
   skip: false
-- name: Qwen3-Coder-30B-A3B
-  url: https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/resolve/main/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf
-  quant: Q4_K_M
-  size_mb: 17697
-  sha256: fadc3e5f8d42bf7e894a785b05082e47daee4df26680389817e2093056f088ad
-  skip: too_large
+- name: LFM2.5-24B-A2B
+  # 24B MoE, 2B active. arch lfm2moe. LFM Open License v1.0. Tight on 16 GB.
+  url: https://huggingface.co/LiquidAI/LFM2.5-24B-A2B-GGUF/resolve/d790f111166905bfb36a81e12a403701ac23a1ca/LFM2.5-24B-A2B-Q4_0.gguf
+  quant: Q4_0
+  size_mb: 12949
+  sha256: dfb9bc7f50aa556b5f7dc1c85eb05c4518c2c6b85d7d2e8cd83f8935d25d0fed
+  skip: false
