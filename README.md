@@ -199,4 +199,4 @@ MIT, [LICENSE](LICENSE) dosyasına bakınız. Upstream bağımlılıklar ve mode
 
 ## Katkı
 
-Bu repo şu an **private**'tır. Sahip: Emirhan Çalık. Public'e çevirme ölçütleri: [docs/PLAN.md](docs/PLAN.md) sonu.
+Repo 2026-12-17'de public yapıldı ve rafa kaldırıldı: resmi 27 W güç kaynağıyla benchmark eklenene kadar yeni geliştirme planlanmıyor. Sahip: Emirhan Çalık. Hata bildirimi ve öneriler için issue açabilirsiniz.
