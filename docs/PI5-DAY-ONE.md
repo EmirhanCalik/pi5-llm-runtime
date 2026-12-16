@@ -11,7 +11,7 @@ Tek sayfalık referans. Her adımda Claude'a yapıştırılacak çıktı belirti
 | Raspberry Pi 5 (16 GB) | ✅ | — |
 | Resmi 27 W USB-C PSU | ✅ | Resmi olmayan adaptör under-voltage risklidir |
 | Active Cooler (resmi fan+soğutucu) | ✅ | Pasif soğutma YASAK |
-| microSD veya NVMe SSD | ✅ | Kendi kartı, takım kartına dokunma |
+| microSD veya NVMe SSD | ✅ | Kendi kartın; Pi paylaşımlıysa başkasının kartına dokunma |
 | Ethernet veya Wi-Fi bağlantısı | ✅ | — |
 | Açık, havadar ortam | ✅ | Kapalı kutu yok |
 

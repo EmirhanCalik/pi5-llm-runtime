@@ -7,7 +7,7 @@ Genel kurallar `AGENTS.md` içinde. Önce onu oku.
 
 ## Faz 0: Repo hazırlığı (Pi gerekmez)
 
-- [x] **0.1 Ayrı git repo.** Bu klasör `Desktop` altındaki GitLab reposunun içinde. `git init` ile bu klasörü bağımsız repo yap. `git rev-parse --show-toplevel` çıktısı bu klasörü göstermeli. Remote: `git@github.com:EmirhanCalik/pi5-llm-runtime.git` (veya https). GitLab remote'u bu repoya eklenmemeli.
+- [x] **0.1 Ayrı git repo.** Bu klasör başka bir git reposunun çalışma alanı içinde. `git init` ile bu klasörü bağımsız repo yap. `git rev-parse --show-toplevel` çıktısı bu klasörü göstermeli. Remote: `git@github.com:EmirhanCalik/pi5-llm-runtime.git` (veya https). O reponun remote'u bu repoya eklenmemeli.
   - Bitiş: `git remote -v` yalnızca GitHub'ı gösterir.
 - [x] **0.2 İskelet.** `runtime/ bench/ serve/ tune/ engine/ docs/ scripts/` klasörleri, her birinde kısa `README.md`. `.gitignore` (modeller `*.gguf`, `build/`, `results/raw/`, `.env`).
 - [x] **0.3 LICENSE ve THIRD_PARTY.md.** Kendi lisansımız MIT (kullanıcı onayı ile). llama.cpp, BitNet, llama2.c, picolm için `LICENSE` dosyalarını upstream'den okuyup `THIRD_PARTY.md`'ye yaz. Lisansı okunmayan hiçbir koda dokunulmaz.

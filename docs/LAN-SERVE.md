@@ -5,8 +5,8 @@ Bu belge, Pi 5 üzerinde çalışan `llama-server` servisine aynı ağdaki (tele
 ## Önemli Güvenlik Uyarıları
 
 > [!WARNING]
-> **Pi Cihazı Hakkında:** Bu Raspberry Pi 5 takımdaki diğer üyeler tarafından ihale işleri için de ortak kullanılmaktadır. 
-> - Cihazı ortak bir ağda herkese açık hale getirmeden önce takım üyelerine sorun.
+> **Pi Cihazı Hakkında:** Raspberry Pi 5 başkalarıyla paylaşılıyorsa bu uyarılar geçerlidir. 
+> - Cihazı ortak bir ağda herkese açık hale getirmeden önce cihazı paylaştığınız kişilere sorun.
 > - Gerekirse `ufw` kullanarak yalnızca kendi cihazlarınızın IP adreslerine izin verin (örneğin: `sudo ufw allow from 192.168.1.50 to any port 8080`).
 
 > [!CAUTION]

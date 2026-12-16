@@ -71,7 +71,7 @@ Adaylar, her biri ölçülüp tabloya girer, kanıtsız ayar eklenmez:
 - Overclock (`arm_freq`) yalnızca soğutma varsa, opt-in, uyarıyla.
 - Bellek: zram/swap etkisi, sayfa boyutu (Pi OS varsayılanı doğrulanacak), THP.
 - Kullanılmayan servisleri kapatma (headless).
-- Pi paylaşımlı: kendi microSD veya NVMe'den boot edilerek takım kurulumuna dokunulmaz.
+- Pi paylaşımlı: kendi microSD veya NVMe'den boot edilerek diğer kullanıcıların kurulumuna dokunulmaz.
 
 ## 6. Fazlar
 
@@ -86,7 +86,7 @@ Adaylar, her biri ölçülüp tabloya girer, kanıtsız ayar eklenmez:
 - Web kaynaklı hız rakamları (örn. TinyLlama 1.1B Q4_0 ~14 tok/s) bizim ölçümümüz değil. Yalnızca beklenti için kullanılır, sonuç olarak yazılmaz.
 - Bazı GitHub repolarının lisansı `gh` çıktısında görünmüyor (llama.cpp, BitNet). Kod kullanmadan önce LICENSE dosyaları doğrulanır.
 - Düşük yıldızlı repolar (`pi5-cortex-llm`, `assix/...kernel`) yalnızca fikir kaynağı. Kod alınmaz.
-- Pi 5 takım tarafından kullanılıyor, ölçüm sırasında başka yük olmamalı.
+- Pi 5 paylaşımlı kullanılıyor, ölçüm sırasında başka yük olmamalı.
 
 ## 8. Açık sorular
 

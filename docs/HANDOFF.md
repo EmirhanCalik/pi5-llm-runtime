@@ -26,7 +26,7 @@ Antigravity ile geliştirme bittiğinde bu listeyi doldur ve Claude'a devret. Cl
 
 **Repo ve güvenlik**
 - [ ] `git rev-parse --show-toplevel` bu klasör, `git remote -v` yalnızca GitHub.
-- [ ] GitLab (staj) reposuna hiçbir dosya karışmamış.
+- [ ] Üst klasördeki diğer git reposuna hiçbir dosya karışmamış.
 - [ ] `git log -p` içinde sır yok (anahtar, token, `.env`).
 - [ ] Commit geçmişi gerçek: boş veya geriye tarihli commit yok.
 - [ ] `.gitignore` modelleri ve ham sonuçları dışarıda tutuyor.

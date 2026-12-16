@@ -14,7 +14,7 @@ Amaç: Pi 5'i LLM testine, karta zarar vermeden hazırlamak. Bu rehber Pi 5 gelm
   - **Bilgisayarın USB portundan güç verme.** Portlar Pi 5'e yetecek akımı vermez (USB-A tipik 0.5-0.9 A), voltaj düşer, kart çöker ve SD kart bozulabilir.
   - **3 A'lik PD adaptör (ör. Samsung 33 W) geçici olarak kullanılabilir.** Pi 5'e 5 V / 3 A (15 W) verir. Açılışta "5A vermiyor" uyarısı ve USB cihazlarına akım sınırı gelir. Boşta ve hafif testte sorun çıkmaz. Ağır yükte voltaj düşerse `get_throttled` değeri `0x0` dışına çıkar, bu olursa testi durdur. Adaptör zarar vermez ama çökme ve SD kart bozulması riski vardır. Asıl testler için resmi 27 W adaptör alınmalı. Kablo da 3 A destekleyen kaliteli USB-C olmalı.
 - [ ] **Soğutma:** resmi Active Cooler (veya kaliteli fanlı soğutucu kasa). Soğutmasız LLM testi yapılmaz.
-- [ ] **Depolama:** takımın kartına dokunma. Kendi microSD'ni kullan (A2 sınıfı, en az 64 GB). Model dosyaları 2-15 GB olduğu için ideal olan USB SSD'dir, ama SD ile de başlanabilir.
+- [ ] **Depolama:** Pi paylaşımlıysa başkasının kartına dokunma. Kendi microSD'ni kullan (A2 sınıfı, en az 64 GB). Model dosyaları 2-15 GB olduğu için ideal olan USB SSD'dir, ama SD ile de başlanabilir.
 - [ ] **Ortam:** kapalı çekmece, kumaş üstü, kapalı kutu yok. Hava akışı olan düz yüzey.
 - [ ] **Ekran/klavye:** ilk kurulum için HDMI ekran ve klavye ya da SSH.
 

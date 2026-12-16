@@ -12,10 +12,10 @@ Raspberry Pi 5 (16 GB) için LLM **çalıştırma katmanı**: runtime, benchmark
 2. **Sahte aktivite yok.** Boş commit, geriye tarihli commit, katkı grafiğini şişirme yasak. Yalnızca gerçek iş, anlamlı ve küçük commit'ler.
 3. **Lisans.** Bir upstream koda dokunmadan önce LICENSE dosyasını oku ve `THIRD_PARTY.md`'ye yaz. Lisansı okunamayan kod kullanılmaz. Düşük yıldızlı ve lisansız repolardan kod alınmaz, yalnızca fikir.
 4. **Sır yok.** API anahtarı, token, `.env` commit edilmez. Router anahtarı yalnızca ortam değişkeninden okunur.
-5. **Ayrı git repo.** Bu klasör `Desktop` altındaki GitLab (staj) reposunun içinde durur. Önce Plan Görev 0.1'i yap. Hiçbir şeyi GitLab remote'una push etme.
+5. **Ayrı git repo.** Bu klasör başka bir git reposunun çalışma alanı içinde durur. Önce Plan Görev 0.1'i yap. Hiçbir şeyi o reponun remote'una push etme.
 6. **Onaysız dışarıya açma yok.** Repoyu public yapma, release yayınlama, dış servise veri gönderme: Emirhan onaylamadan yapılmaz.
 7. **Kanıtsız ayar yok.** `tune/` altına eklenen her ayar önce/sonra ölçümü ve etkisi ile gelir. Etkisi yoksa eklenmez.
-8. **Pi'ye dokunmadan önce sor.** Pi 5 takım tarafından ihale işleri için de kullanılıyor. Kendi microSD/NVMe'sinden boot edilir. Takımın kurulumunu değiştirme.
+8. **Pi'ye dokunmadan önce sor.** Pi 5 başka işler için de paylaşımlı kullanılıyor. Kendi microSD/NVMe'sinden boot edilir. Diğer kullanıcıların kurulumunu değiştirme.
 
 ## Çalışma şekli
 
