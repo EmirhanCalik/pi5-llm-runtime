@@ -51,7 +51,28 @@ Resmi 27 W güç kaynağı yoktu. Değerler `vcgencmd pmic_read_adc EXT5V_V`, `v
 - Web arayüzü (llama.cpp'nin kendi arayüzü) her isteğe tarayıcı araçlarını (`get_datetime`, `get_info`) ekliyor. LFM2.5-8B-A1B bu araçları kullanıp kullanmamayı tartışarak 5 dk'da 1.952 token düşündü ve cevap vermedi. Araçlar kapatılıp `--reasoning-budget 512` verilince aynı soru 39 sn'de (275 token) cevaplandı.
 - LFM2.5-8B-A1B'nin Türkçe cevabı anlamlı ama bozuk kelimeler içeriyordu ("komşarüstürlü linik cihazdır"). Türkçe kalite için diğer adaylar `bench/quality.py` ile ölçülmeli.
 
+## systemd servisi (`serve/setup_service.sh`)
+
+İlk Pi denemesi dört hata gösterdi; hepsi düzeltildi ve testlendi:
+
+- Derlenen ikililerin RUNPATH'i `/home/ahi6/.../build-native/bin`. Servis `ProtectHome=true` ile `pi5llm` kullanıcısıyla çalıştığından kütüphaneleri bulamazdı; kurulumdaki `ldd` kontrolü `/home`'a erişebilen kullanıcıyla yapıldığı için bunu yakalamıyordu. Birim dosyasına `Environment=LD_LIBRARY_PATH=/opt/...` eklendi, `ldd` kontrolü aynı yolla ve `/home` yolunu reddederek yapılıyor.
+- Bağlam `-c 512` sabitti; artık `--ctx=N` (varsayılan 4096).
+- Thread sayısı ayarlanamıyordu; artık `--threads=N`, ve `--low-power` (2 thread, `--no-warmup`).
+- `--start` servisi açılışta otomatik başlayacak şekilde de etkinleştiriyordu; artık yalnızca başlatır, otomatik başlatma `--enable` ile.
+
+Pi'de sonuç (TinyLlama, `--lan --low-power --start`): iki birim `active`, `disabled` (açılışta başlamıyor); süreç `pi5llm` kullanıcısıyla, kütüphaneler `/opt` altından yüklendi; `0.0.0.0:8080` dinliyor. Laptoptan kablolu (`192.168.137.217`) ve Wi-Fi (`192.168.1.25`) adresinden: arayüz 200, `/v1/models` anahtarsız ve yanlış anahtarla 401, doğru anahtarla 200; anahtarlı sohbet isteği cevaplandı; `serve/smoke.sh --yes` geçti.
+
+Testler: `tests/test_setup_service.py` genişletildi. Tüm test paketi Pi'de (Linux, bash testleri dahil) 85/85 geçti; `shellcheck` 10 betikte temiz. Testlerden biri boş `--threads=` değerinin kabul edildiğini yakaladı, düzeltildi.
+
+## Servis kurulumunda kapanma ve boş dosya
+
+- LFM2.5-8B-A1B ile servis kurulumu başlar başlamaz Pi kapandı (kalıcı journal: son kayıt 22:37:45, kurulum komutu başladıktan sonra; ilk ağır adım 5 GB modelin `/opt`'a kopyası). Kapanmadan önceki dakikada `EXT5V_V` 4,85-5,10 V arasında okundu (2 sn aralıkla).
+- Kapanmadan birkaç saniye önce Pi'ye gönderilen `serve/setup_service.sh` diskte **0 bayt** kaldı (veri diske yazılmadan elektrik kesildi). Yeniden gönderilip `sync` çalıştırıldı ve md5 ile doğrulandı.
+- Ortak nokta: kapanmaların hepsi SD karta yoğun okuma/yazma sırasında oldu (clone + indirme, 5 GB model yükleme, 5 GB kopya); yalnızca işlemci yoğun 28 dk'lık derleme kapanmadı. Bu bir gözlemdir, neden kesin ölçülmedi.
+
 ## Açık işler
 
 - Resmi PSU geldiğinde: `arm_freq` satırını kaldır, `graphical.target`'a dön (istenirse), `get_throttled=0x0` doğrula, sonra `bench/run.py` ve `bench/quality.py`.
-- `install.sh` ve `serve/setup_service.sh` Pi'de denenmedi.
+- `install.sh` Pi'de uçtan uca denenmedi.
+- Servis LFM2.5-8B-A1B gibi 5 GB'lık modellerle resmi PSU olmadan kurulmamalı (kopya sırasında kapanma).
+- `llama-server.service` birimine kaynak limitleri (PLAN 2.3) henüz eklenmedi.

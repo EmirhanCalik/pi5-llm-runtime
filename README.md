@@ -12,9 +12,10 @@ Pi 5 üzerinde ilk gerçek kurulum yapıldı. Ayrıntılar ve ham gözlemler: [d
 |---|---|
 | llama.cpp derlemesi (`runtime/build.sh`) | Çalıştı: `baseline` ve `native`, 4 program, eksik kütüphane yok |
 | Model indirme + SHA256 doğrulama | Çalıştı |
-| Sohbet sunucusu ve web arayüzü | Çalıştı (elle başlatılan `llama-server`) |
+| Sohbet sunucusu ve web arayüzü | Çalıştı (elle başlatılan `llama-server`, LFM2.5-8B-A1B) |
 | Smoke testi (`serve/smoke.sh`) | Geçti |
-| systemd servisi (`serve/setup_service.sh`) | Pi'de denenmedi |
+| systemd servisi (`serve/setup_service.sh`) | Çalıştı: TinyLlama, `--lan --low-power`, API anahtarı; ağdan erişim laptoptan doğrulandı (anahtarsız 401, anahtarla 200) |
+| Sistem bilgisi (`scripts/sysinfo.sh`) | Çalıştı (geçerli JSON) |
 | Tek komut kurulum (`install.sh`) | Pi'de uçtan uca denenmedi |
 | Benchmark (`bench/run.py`, `bench/quality.py`) | **Yapılmadı:** resmi 27 W güç kaynağı bekleniyor (aşağıya bakın) |
 
@@ -59,7 +60,19 @@ Sonra tarayıcıda http://127.0.0.1:8080 adresini aç. Bilgisayarda 8080 doluysa
 
 **4. Arayüzde tarayıcı araçlarını kapat.** Arayüz her isteğe kendi araçlarını (`get_datetime`, `get_info`) ekler. Küçük modeller bu araçları kullanıp kullanmamayı tartışarak uzun bir düşünme döngüsüne girebilir. Mesaj kutusundaki **+ > Tools > Browser** kutusunun işaretini kaldır; ayar tarayıcıda saklanır.
 
-Ağdaki başka cihazlardan (telefon vb.) kalıcı erişim için API anahtarlı servis modunu kullan: [LAN Erişim Rehberi](docs/LAN-SERVE.md). Anahtarsız bir sunucuyu ev ağına açma.
+## Ağdan kullan (telefon, diğer bilgisayarlar)
+
+Servis modunda sunucu tüm ağa açılır ve her istek bir API anahtarı ister. Anahtarsız bir sunucuyu ev ağına açma: ağdaki herkes modeli kullanabilir.
+
+```bash
+./serve/setup_service.sh install models/TinyLlama-1.1B.gguf --lan --start --yes
+# Resmi 27 W güç kaynağı yoksa: --low-power ekle (2 thread, açılışta ısınma yok)
+```
+
+- Kurulum anahtarı bir kez ekrana yazar. Sonradan görmek için: `sudo cat /etc/pi5-llm/server.env`
+- Pi'nin adresi: `hostname -I`. Tarayıcıda `http://<pi-adresi>:8080` aç. Anahtar girilmeden arayüz "Access denied" gösterir; sol menüdeki ayarlar (dişli) simgesinden **API Key** alanına anahtarı gir. Anahtar o tarayıcıda saklanır.
+- Servis açılışta kendiliğinden başlamaz; `--enable` bunu açar (ısı ve güç testi sonrası önerilir).
+- Ayrıntılar, güvenlik notları ve kaldırma: [LAN Erişim Rehberi](docs/LAN-SERVE.md).
 
 ## Modeller
 
@@ -94,7 +107,8 @@ Liste: [`bench/models.yaml`](bench/models.yaml). Seçim ölçütü: dosya 16 GB 
 
 - **Bilgisayarın USB-C portu Pi 5'i besleyemedi:** kart açıldı, sonra kapandı.
 - **3 A telefon şarj aleti** ile Pi çalıştı, ama `git clone` ile model indirme aynı anda koşarken kapandı. Açılışlarda `get_throttled=0x50000` (düşük voltaj yaşandı) görüldü.
-- Aynı şarj aletiyle LFM2.5-8B-A1B (5 GB) 4 thread ile yüklenirken Pi iki kez kapandı.
+- Aynı şarj aletiyle LFM2.5-8B-A1B (5 GB) 4 thread ile yüklenirken iki kez, servis kurulumunda `/opt`'a kopyalanırken bir kez Pi kapandı. Kapanmaların ortak noktası SD karta yoğun okuma/yazma; derleme gibi yalnızca işlemci yoğun işler kapanmadı.
+- Elektrik kesilince o anda yazılan dosyalar boş (0 bayt) kalabilir. Pi'ye dosya gönderdikten sonra `sync` çalıştır.
 - Geçici çözüm olarak CPU sınırlandı (`arm_freq=1500`), masaüstü kapatıldı ve sunucu 2 thread ile ısınma çalıştırmadan (`--no-warmup`) başlatıldı; derleme, indirme ve web arayüzünde sohbet bu şekilde tamamlandı. Uzun üretimlerde yine düşük voltaj kayıtları düştü. Bu ayarlarla alınan hız sonuçları gerçek Pi 5 sonucu sayılmaz.
 
 Resmi güç kaynağı olmadan benchmark yapılmaz. Güç ve sıcaklık durdurma kuralları: [docs/PI5-DAY-ONE.md](docs/PI5-DAY-ONE.md), [docs/PI5-SETUP.md](docs/PI5-SETUP.md).
@@ -118,12 +132,21 @@ Tek komut kurulum da mevcuttur, ancak temiz Pi OS üzerinde uçtan uca henüz de
 Kalıcı servis (systemd, varsayılan yalnızca 127.0.0.1) ve API anahtarlı LAN modu:
 
 ```bash
-./serve/setup_service.sh install /path/to/model.gguf          # yerel
-./serve/setup_service.sh install /path/to/model.gguf --lan    # LAN, API anahtarı üretir
-sudo systemctl start llama-server.service
+./serve/setup_service.sh install /path/to/model.gguf --yes          # yerel
+./serve/setup_service.sh install /path/to/model.gguf --lan --yes    # LAN, API anahtarı üretir
+sudo systemctl start pi5-llm-thermal-watch.service llama-server.service
+./serve/setup_service.sh uninstall --yes                            # kaldır
 ```
 
-Otomatik başlatma (`systemctl enable`) ısı testi sonrasına kadar önerilmez. Telefondan bağlanma: [docs/LAN-SERVE.md](docs/LAN-SERVE.md).
+| Seçenek | Anlamı |
+|---|---|
+| `--start` | Kurulumdan sonra servisi başlatır (açılışta otomatik başlatmaz) |
+| `--enable` | Açılışta otomatik başlatır; ısı ve güç testi sonrasına kadar önerilmez |
+| `--ctx=N` | Bağlam uzunluğu, varsayılan 4096 |
+| `--threads=N` | CPU thread sayısı, varsayılan 4 |
+| `--low-power` | Resmi güç kaynağı yoksa: 2 thread, açılışta ısınma yok |
+
+Kurulum ikilileri ve modeli `/opt/pi5-llm-runtime` altına kopyalar; servis `pi5llm` kullanıcısıyla, `/home`'a erişmeden çalışır. Isı/güç izleyicisi (`thermal_watch.sh`) o anda süren düşük voltaj veya throttle, 10 sn'den uzun 80 °C üstü ya da 85 °C sıcaklıkta servisi durdurur. Telefondan bağlanma: [docs/LAN-SERVE.md](docs/LAN-SERVE.md).
 
 ## Repo yapısı
 

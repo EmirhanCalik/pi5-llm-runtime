@@ -18,13 +18,13 @@ Genel kurallar `AGENTS.md` içinde. Önce onu oku.
 
 ## Faz 1: Runtime ve benchmark (Pi gerekir)
 
-- [ ] **1.1 `runtime/build.sh`.** llama.cpp'yi sabit bir commit'e pinler (`runtime/LLAMA_CPP_COMMIT`). İki build üretir: `baseline` (varsayılan cmake) ve `native` (`-DGGML_NATIVE=ON`). Idempotent, hata durumunda anlamlı mesaj.
+- [x] **1.1 `runtime/build.sh`.** *(2026-12-16 Pi 5'te: iki varyant derlendi, ikinci çalıştırma 20 sn'de hatasız.)* llama.cpp'yi sabit bir commit'e pinler (`runtime/LLAMA_CPP_COMMIT`). İki build üretir: `baseline` (varsayılan cmake) ve `native` (`-DGGML_NATIVE=ON`). Idempotent, hata durumunda anlamlı mesaj.
   - Bitiş: temiz Pi OS'te `./runtime/build.sh` iki binary üretir, `llama-bench --help` çalışır.
-- [ ] **1.2 `scripts/sysinfo.sh`.** Pi OS sürümü, kernel, firmware, governor, soğutma, sıcaklık, throttle bayrağı (`vcgencmd get_throttled`), llama.cpp commit'i JSON olarak yazar.
+- [x] **1.2 `scripts/sysinfo.sh`.** *(2026-12-16 Pi 5'te geçerli JSON.)* Pi OS sürümü, kernel, firmware, governor, soğutma, sıcaklık, throttle bayrağı (`vcgencmd get_throttled`), llama.cpp commit'i JSON olarak yazar.
 - [ ] **1.3 `bench/run.py`.** Spec Bölüm 3'teki matris. `llama-bench` çıktısını toplar, 5 tekrar, soğuma bekleme, ilk koşu atılır, sıcaklık ve throttle kaydı, sonuç dosyasına `sysinfo` ekler.
   - Çıktı: `results/raw/*.json` (git'e girmez), `results/summary.csv` ve `results/SUMMARY.md` (git'e girer).
 - [ ] **1.4 `bench/quality.py`.** `llama-perplexity` ve `bench/tasks/` altındaki sabit görev seti (soru-cevap, kısa kod, Türkçe özet). Görev seti repoda sürümlü.
-- [ ] **1.5 `bench/models.yaml`.** Model listesi: ad, kaynak URL, dosya boyutu, quantization. Boyut 16 GB'a sığmıyorsa `skip: too_large`. İndirme sırasında SHA256 doğrulanır.
+- [x] **1.5 `bench/models.yaml`.** *(2026-12-16: 8 model, commit'e pinli URL, SHA256; indirme Pi'de doğrulandı.)* Model listesi: ad, kaynak URL, dosya boyutu, quantization. Boyut 16 GB'a sığmıyorsa `skip: too_large`. İndirme sırasında SHA256 doğrulanır.
 - [ ] **1.6 İlk ölçüm turu.** Pi 5'te matris çalıştırılır. `docs/findings/01-baseline.md` yazılır: gerçek sayılar, sıcaklık, throttle oldu mu.
   - Bitiş: `SUMMARY.md` gerçek ölçümlerle dolu. README'deki "ölçümler bekleniyor" satırı tabloyla değişir.
 
@@ -33,7 +33,7 @@ Genel kurallar `AGENTS.md` içinde. Önce onu oku.
 - [ ] **2.1 `tune/` betikleri.** Her ayar ayrı script, `apply` ve `revert` komutları var. Governor, aktif soğutma kontrolü, opsiyonel `arm_freq` (uyarıyla), zram etkisi, headless servis kapatma.
 - [ ] **2.2 Ayar ölçümü.** Her ayar için önce/sonra benchmark. `docs/findings/02-tuning.md`: etkisi olmayan ayar repoya "önerilen" diye girmez.
 - [ ] **2.3 `serve/` systemd birimi.** `llama-server` servisi, kurulum ve kaldırma scripti, restart politikası, kaynak limitleri.
-- [ ] **2.4 Web UI ve API testi.** OpenAI uyumlu endpoint için `curl` ile duman testi (`scripts/smoke.sh`).
+- [x] **2.4 Web UI ve API testi.** *(2026-12-16 Pi 5'te: `serve/smoke.sh` geçti, arayüz ve anahtarlı API ağdan doğrulandı.)* OpenAI uyumlu endpoint için `curl` ile duman testi (`scripts/smoke.sh`).
 - [ ] **2.5 Router (opsiyonel, varsayılan kapalı).** Spec Bölüm 4. Ayrı küçük Python servisi, birim testleri (`no-pi`). Anahtar yalnızca ortam değişkeninden okunur. Bulut yolu README'de gizlilik uyarısı ile.
   - Bitiş: router kapalıyken sistem yalnızca yerel çalışır. Açıkken ağ yoksa yerel modele düşer (test var).
 - [ ] **2.6 Tek komut kurulum.** `install.sh`: build, servis, model indirme (seçilebilir). Temiz Pi OS'te uçtan uca denenir.
