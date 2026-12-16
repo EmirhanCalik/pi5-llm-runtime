@@ -10,8 +10,11 @@ StartLimitBurst=3
 Type=simple
 User=pi5llm
 EnvironmentFile=-/etc/pi5-llm/server.env
-# Model yolu kurulum scripti tarafindan hedefe gore guncellenecektir (SED_MODEL_PATH).
-ExecStart=/opt/pi5-llm-runtime/runtime/build-native/bin/llama-server -m SED_MODEL_PATH -c 512 SED_HOST_ARGS --port 8080
+# Kutuphaneler ikiliyle ayni klasorde. Derlemedeki RUNPATH /home altini gosterir ve
+# ProtectHome=true ile okunamaz; bu yuzden yol acikca verilir.
+Environment=LD_LIBRARY_PATH=/opt/pi5-llm-runtime/runtime/build-native/bin
+# Kurulum scripti SED_* alanlarini doldurur (model yolu, sunucu ayarlari, host).
+ExecStart=/opt/pi5-llm-runtime/runtime/build-native/bin/llama-server -m SED_MODEL_PATH SED_SERVER_ARGS SED_HOST_ARGS --port 8080
 Restart=on-failure
 RestartSec=5
 

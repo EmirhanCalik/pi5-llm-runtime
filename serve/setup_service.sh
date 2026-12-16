@@ -11,9 +11,21 @@ ACTION=""
 MODEL_PATH=""
 
 LAN_MODE=0
+ENABLE_SVC=0
+CTX=4096
+THREADS=""
+THREADS_SET=0
+LOW_POWER=0
+REASONING_BUDGET=512
 
 usage() {
-    echo "Kullanım: $0 {install|uninstall} [MODEL_PATH] [--yes] [--dry-run] [--start] [--lan]"
+    echo "Kullanım: $0 {install|uninstall} [MODEL_PATH] [--yes] [--dry-run] [--start] [--enable] [--lan]"
+    echo "          [--ctx=N] [--threads=N] [--low-power]"
+    echo "  --start      servisi şimdi başlatır (açılışta otomatik başlatmaz)"
+    echo "  --enable     servisi açılışta otomatik başlatır (ısı ve güç testi sonrası önerilir)"
+    echo "  --ctx=N      bağlam uzunluğu (varsayılan 4096)"
+    echo "  --threads=N  CPU thread sayısı (varsayılan 4; --low-power ile 2)"
+    echo "  --low-power  resmi 27 W güç kaynağı yoksa: 2 thread, açılışta ısınma yok"
     exit 1
 }
 
@@ -34,10 +46,24 @@ for arg in "$@"; do
         --yes) YES=1; DRY_RUN=0 ;;
         --dry-run) DRY_RUN=1 ;;
         --start) START_SVC=1 ;;
+        --enable) ENABLE_SVC=1 ;;
         --lan) LAN_MODE=1 ;;
         --revert) LAN_MODE=0 ;;
+        --ctx=*) CTX="${arg#*=}" ;;
+        --threads=*) THREADS="${arg#*=}"; THREADS_SET=1 ;;
+        --low-power) LOW_POWER=1 ;;
         *) usage ;;
     esac
+done
+
+if [ "$THREADS_SET" -eq 0 ]; then
+    if [ "$LOW_POWER" -eq 1 ]; then THREADS=2; else THREADS=4; fi
+fi
+for num in "$CTX" "$THREADS"; do
+    if ! [[ "$num" =~ ^[1-9][0-9]*$ ]]; then
+        echo "Hata: --ctx ve --threads pozitif tam sayı olmalı (verilen: $num)."
+        exit 1
+    fi
 done
 
 if [ "$YES" -eq 0 ] && [ "$DRY_RUN" -eq 0 ]; then
@@ -113,7 +139,7 @@ if [ "$ACTION" = "install" ]; then
         run_cmd "sudo cp -a $MODEL_PATH /opt/pi5-llm-runtime/models/"
         run_cmd "sudo chown -R pi5llm:pi5llm /opt/pi5-llm-runtime/models"
         run_cmd "sudo chmod -R 644 /opt/pi5-llm-runtime/models/* || true"
-        run_cmd "ldd /opt/pi5-llm-runtime/runtime/build-native/bin/llama-server | grep 'not found' && exit 1 || true"
+        run_cmd "LD_LIBRARY_PATH=/opt/pi5-llm-runtime/runtime/build-native/bin ldd /opt/pi5-llm-runtime/runtime/build-native/bin/llama-server | grep 'not found' && exit 1 || true"
     else
         sudo mkdir -p /opt/pi5-llm-runtime/runtime/build-native/bin /opt/pi5-llm-runtime/serve /opt/pi5-llm-runtime/models
         # Hata vermesin diye kontrol et
@@ -133,8 +159,14 @@ if [ "$ACTION" = "install" ]; then
             exit 1
         fi
         
-        if ldd /opt/pi5-llm-runtime/runtime/build-native/bin/llama-server 2>/dev/null | grep -q "not found"; then
+        # Servis LD_LIBRARY_PATH=/opt/... ile ve /home'a erişmeden çalışır; kontrol de öyle yapılır.
+        LDD_OUT=$(LD_LIBRARY_PATH=/opt/pi5-llm-runtime/runtime/build-native/bin ldd /opt/pi5-llm-runtime/runtime/build-native/bin/llama-server 2>&1 || true)
+        if echo "$LDD_OUT" | grep -q "not found"; then
             echo "Hata: llama-server bazi paylasimli kutuphaneleri bulamadi (ldd not found)."
+            exit 1
+        fi
+        if echo "$LDD_OUT" | grep -E "lib(llama|ggml)" | grep -q "/home/"; then
+            echo "Hata: kutuphaneler hala /home altindan yukleniyor; servis ProtectHome=true ile bunlari okuyamaz."
             exit 1
         fi
     fi
@@ -169,25 +201,36 @@ if [ "$ACTION" = "install" ]; then
     fi
     
     MODEL_DIR=$(dirname "$(realpath -m "$MODEL_PATH")")
-    
+
+    MODEL_ALIAS=$(basename "$MODEL_PATH" .gguf)
+    SERVER_ARGS="-c $CTX -t $THREADS -tb $THREADS --alias $MODEL_ALIAS --reasoning-budget $REASONING_BUDGET"
+    if [ "$LOW_POWER" -eq 1 ]; then
+        SERVER_ARGS="$SERVER_ARGS --no-warmup"
+    fi
+    echo "Sunucu ayarları: $SERVER_ARGS"
+
     echo "Servis dosyalari yapılandırılıp kopyalanıyor..."
     if [ "$DRY_RUN" -eq 1 ]; then
-        run_cmd "sed -e \"s|SED_MODEL_PATH|$MODEL_PATH|g\" -e \"s|SED_HOST_ARGS|$HOST_ARGS|g\" -e \"s|SED_MODEL_DIR|$MODEL_DIR|g\" $DIR/$SVC_FILE | sudo tee $TARGET > /dev/null"
+        run_cmd "sed -e \"s|SED_MODEL_PATH|$MODEL_PATH|g\" -e \"s|SED_SERVER_ARGS|$SERVER_ARGS|g\" -e \"s|SED_HOST_ARGS|$HOST_ARGS|g\" -e \"s|SED_MODEL_DIR|$MODEL_DIR|g\" $DIR/$SVC_FILE | sudo tee $TARGET > /dev/null"
         run_cmd "sudo cp -a $DIR/pi5-llm-thermal-watch.service /etc/systemd/system/"
     else
-        sed -e "s|SED_MODEL_PATH|$MODEL_PATH|g" -e "s|SED_HOST_ARGS|$HOST_ARGS|g" -e "s|SED_MODEL_DIR|$MODEL_DIR|g" "$DIR/$SVC_FILE" | sudo tee "$TARGET" > /dev/null
+        sed -e "s|SED_MODEL_PATH|$MODEL_PATH|g" -e "s|SED_SERVER_ARGS|$SERVER_ARGS|g" -e "s|SED_HOST_ARGS|$HOST_ARGS|g" -e "s|SED_MODEL_DIR|$MODEL_DIR|g" "$DIR/$SVC_FILE" | sudo tee "$TARGET" > /dev/null
         sudo cp -a "$DIR/pi5-llm-thermal-watch.service" /etc/systemd/system/
     fi
-    
+
     run_cmd sudo systemctl daemon-reload
-    
-    if [ "$START_SVC" -eq 1 ]; then
-        echo "Servisler etkinleştiriliyor ve başlatılıyor..."
+
+    if [ "$ENABLE_SVC" -eq 1 ]; then
+        echo "Servisler açılışta otomatik başlayacak şekilde etkinleştiriliyor..."
         run_cmd sudo systemctl enable pi5-llm-thermal-watch.service
-        run_cmd sudo systemctl start pi5-llm-thermal-watch.service
         run_cmd sudo systemctl enable "$SVC_FILE"
+    fi
+
+    if [ "$START_SVC" -eq 1 ]; then
+        echo "Servisler başlatılıyor..."
+        run_cmd sudo systemctl start pi5-llm-thermal-watch.service
         run_cmd sudo systemctl start "$SVC_FILE"
-        echo "Servis kuruldu, etkinleştirildi ve başlatıldı."
+        echo "Servis kuruldu ve başlatıldı."
     else
         echo "Servis kuruldu. Sağlık testinden sonra manuel olarak başlatın (systemctl start pi5-llm-thermal-watch.service && systemctl start $SVC_FILE)."
     fi
