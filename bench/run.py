@@ -3,7 +3,7 @@ import argparse
 import json
 import os
 import sys
-from datetime import datetime
+from datetime import UTC, datetime
 
 import thermal_guard
 import yaml
@@ -187,8 +187,7 @@ def main():
     raw_dir = os.path.join(RESULTS_DIR, "raw")
     os.makedirs(raw_dir, exist_ok=True)
     
-    from datetime import timezone
-    timestamp = datetime.now(tz=timezone.utc).strftime("%Y%m%d_%H%M%S")
+    timestamp = datetime.now(tz=UTC).strftime("%Y%m%d_%H%M%S")
     
     aborted_model = None
     for item in matrix:

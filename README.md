@@ -58,7 +58,7 @@ LD_LIBRARY_PATH=$B $B/llama-server -m models/LFM2.5-8B-A1B.gguf \
 ssh -N -L 8080:127.0.0.1:8080 kullanici@pi-adresi
 ```
 
-Sonra tarayıcıda http://127.0.0.1:8080 adresini aç. Bilgisayarda 8080 doluysa sol taraftaki portu değiştir (ör. `-L 18100:127.0.0.1:8080` ve http://127.0.0.1:18100). Kapatmak için sunucuyu Ctrl+C ile durdur.
+Sonra tarayıcıda `http://127.0.0.1:8080` adresini aç. Bilgisayarda 8080 doluysa sol taraftaki portu değiştir (ör. `-L 18100:127.0.0.1:8080` ve `http://127.0.0.1:18100`). Kapatmak için sunucuyu Ctrl+C ile durdur.
 
 **4. Arayüzde tarayıcı araçlarını kapat.** Arayüz her isteğe kendi araçlarını (`get_datetime`, `get_info`) ekler. Küçük modeller bu araçları kullanıp kullanmamayı tartışarak uzun bir düşünme döngüsüne girebilir. Mesaj kutusundaki **+ > Tools > Browser** kutusunun işaretini kaldır; ayar tarayıcıda saklanır.
 

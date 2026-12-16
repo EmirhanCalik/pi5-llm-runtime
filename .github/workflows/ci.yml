@@ -33,7 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install ruff
-        run: pip install ruff
+        run: pip install ruff==0.17.7
       - name: Run ruff check
         run: |
           files=$(find . -name '*.py' -not -path './.git/*')
